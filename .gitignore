@@ -1,0 +1,31 @@
+# Environment and credentials
+.env
+.env.*
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+credentials*.json
+service-account*.json
+.npmrc
+.netrc
+.aws/
+
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+.cache/
+coverage/
+test-results/
+playwright-report/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
