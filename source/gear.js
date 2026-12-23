@@ -105,7 +105,7 @@ function compact(root,ratio){
 }
 export async function loadGear(){
  await opt.ready
- const models=await Promise.all([pistol,smg,rail,blade,quad,moto,cafe,suit,towerA,towerB,towerC].map(bytes=>loader.parseAsync(bytes.buffer,'')))
+ const models=await Promise.all([pistol,smg,rail,blade,quad,moto,cafe,suit,towerA,towerB,towerC].map(bytes=>(typeof bytes==='string'?loader.loadAsync(bytes):loader.parseAsync(bytes.buffer,''))))
  const roots=models.map(a=>tune(a.scene))
  for(let i of [5,6])compact(roots[i],.26)
  for(let i of [8,9,10])roots[i].traverse(m=>{
@@ -113,7 +113,7 @@ export async function loadGear(){
  let a=m.material
  m.material=new T.MeshLambertMaterial({color:a.color,map:a.map})
  })
- return {patrol:await loader.parseAsync(suit.buffer,''),arms:makeArms(roots.slice(0,4)),quad:roots[4],bikes:roots.slice(5,7),rider:roots[7],towers:roots.slice(8)}
+ return {patrol:await (typeof suit==='string'?loader.loadAsync(suit):loader.parseAsync(suit.buffer,'')),arms:makeArms(roots.slice(0,4)),quad:roots[4],bikes:roots.slice(5,7),rider:roots[7],towers:roots.slice(8)}
 }
 function makeArms(weapons){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.018,4)

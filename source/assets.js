@@ -130,7 +130,7 @@ export function prepareCamera(camera,time){
 export async function loadModels(patrol){
  await opt.ready
  let loader=new GLTFLoader(),env=environment()
- let result=await Promise.all([hyper,coupe,a,b,c,d,e].map(bytes=>loader.parseAsync(bytes.buffer,'')))
+ let result=await Promise.all([hyper,coupe,a,b,c,d,e].map(bytes=>(typeof bytes==='string'?loader.loadAsync(bytes):loader.parseAsync(bytes.buffer,''))))
  for(let item of result.slice(0,2))for(let far of [false,true])cars.push(carTemplate(item,far,env))
  actors.push(...result.slice(2).map(actorTemplate),actorTemplate(patrol,0))
 }

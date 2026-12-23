@@ -4,7 +4,7 @@ A browser-based 3D cyberpunk city game. Explore the rain-soaked streets on foot 
 
 ## Play
 
-Open `index.html` in a modern desktop browser with WebGL2 enabled. The packaged game is self-contained. The first load can take time because it includes its assets. Play online: [Neon Eclipse 2099](https://hemanthf224.github.io/neon-eclipse-site/).
+Use a modern desktop browser with WebGL2 enabled. The first visit downloads game assets; later visits can reuse the browser cache. To play locally, serve the repository root over HTTP. Play online: [Neon Eclipse 2099](https://hemanthf224.github.io/neon-eclipse-site/).
 
 ## Controls
 
@@ -16,9 +16,9 @@ Right mouse aims; E interacts; Q disrupts a drone. Click or hold J to attack, 1-
 
 ## Source and rebuild
 
-`index.html` is the standalone build. `source/` contains the code, assets, build scripts, tests and detailed technical notes in `source/README.md`.
+The web build uses `index.html`, `game.js`, and `assets/`. `source/` contains the code, assets, build scripts, tests and detailed technical notes in `source/README.md`.
 
-With Node.js and npm installed, run `npm ci` and then `npm run build` in `source/`. The output is `Neon Eclipse.html` there. To update the site, copy a verified build to the root as `index.html`.
+With Node.js and npm installed, run `npm ci` in `source/`. Run `node site-build.cjs` there to build the website. `npm run build` instead creates the standalone `Neon Eclipse.html`.
 
 ## Notes
 
