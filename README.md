@@ -4,7 +4,7 @@ A browser-based 3D cyberpunk city game. Explore the rain-soaked streets on foot 
 
 ## Play
 
-Open `index.html` in a modern desktop browser with WebGL2 enabled. The packaged game is self-contained. The first load can take time because it includes its assets. The public link will be added after deployment.
+Open `index.html` in a modern desktop browser with WebGL2 enabled. The packaged game is self-contained. The first load can take time because it includes its assets. Play online: [Neon Eclipse 2099](https://hemanthf224.github.io/neon-eclipse-site/).
 
 ## Controls
 
