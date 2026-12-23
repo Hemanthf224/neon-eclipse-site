@@ -1,0 +1,18 @@
+const {strict:assert}=require('assert')
+const fs=require('fs')
+;(async()=>{
+const {street}=await import('data:text/javascript;base64,'+fs.readFileSync('street.js').toString('base64'))
+const agent=(u,lane,rate)=>({u,lane,rate,axis:0,g:{rotation:{y:0},userData:{}}})
+let car=agent(-8,2.57,12),person=agent(1,6,1.2),far=agent(-60,6,1)
+let flow=street([car],[person,far],[])
+let p={x:2.57,z:0},ride={}
+flow.think(p,null,0,0,1);assert(car.goal<car.limit);flow.step(car,.016,false);assert(car.g.userData.braking)
+flow.signal('horn',p,2);flow.think(p,ride,0,0,2)
+assert(Math.abs(car.bias)>2);assert.equal(person.mode,'Run');assert.equal(far.mode,'Walk')
+flow.think(p,ride,0,0,6);assert.equal(person.mode,'Walk')
+flow.think({x:6,z:3.3},null,0,0,7);assert.equal(person.mode,'Idle')
+flow.think({x:6,z:8},ride,20,0,8);assert.equal(person.mode,'Run')
+flow.signal('shot',p,11);flow.think(p,null,0,0,11);assert.equal(person.mode,'Run');assert.equal(far.mode,'Walk')
+flow.think(p,null,0,0,19);assert.equal(person.mode,'Walk')
+console.log('Passed braking, horn response, nearby idle, avoidance, shot reaction, distance and recovery checks.')
+})()

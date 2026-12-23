@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><title>Neon Eclipse • 2099</title><style>
+body{margin:0;background:#050717;color:#efffff;overflow:hidden;font: bold 15px Consolas,monospace}canvas{display:block}#menu,#hud{position:absolute;inset:0;z-index:1}#menu{background:linear-gradient(90deg,#040718f5,#07081dc9 32%,transparent 72%);padding:10vh 7vw;display:flex;flex-direction:column;justify-content:center;align-items:start}h1{font:italic 1000 min(10vw,16vh)/.81 Arial;letter-spacing:-.085em;margin:4vh 0;text-shadow:4px 4px #f03675}b,small{color:#52fff3}small{letter-spacing:4px}p{max-width:460px;line-height:1.6;color:#c1cde6}button{font:inherit;cursor:pointer;background:#111530cc;border:1px solid #697997;color:white;padding:13px 23px;margin:4px 8px 4px 0;clip-path:polygon(0 0,100% 0,100% 75%,94% 100%,0 100%)}button:first-child,button:hover{background:#57fff0;color:#061125}#hud{display:none;pointer-events:none;text-shadow:1px 2px 3px black;box-shadow:inset 0 0 90px #020518}#task,#stats,#radar,#tip,#aim,#mark{position:absolute}#task,#stats,#tip{background:#040b20c9;border-left:3px solid cyan;padding:14px;line-height:1.6}#task{left:3%;top:5%;max-width:40%}#stats{left:3%;bottom:5%}#radar{right:3%;top:5%;border:1px solid #58ffed;border-radius:50%}#tip,#aim,#mark{left:50%;top:50%;transform:translate(-50%,-50%)}#tip{top:77%;text-align:center}#aim{font-size:23px}#mark{color:#ffea71;text-align:center;font-size:18px}
+#hud{font:600 clamp(12px,1.14vw,17px) 'Segoe UI',Arial,sans-serif;letter-spacing:.25px}
+#hud b{font:bold 1em Consolas,monospace;letter-spacing:1.4px}
+#task,#stats,#tip{background:linear-gradient(100deg,#061126ee,#091227a1);border-left:2px solid #56faff;clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);padding:10px 16px}
+#task{border-color:#ff3466}#task b{color:#ff698b}
+#tip{top:90%;font-size:.95em;max-width:42%;width:max-content;padding:8px 14px}
+#radar{width:clamp(100px,12vw,169px);box-shadow:0 0 15px #1dfaf52e}
+#aim{font-weight:400;font-size:20px;color:#fff}
+@media(max-width:950px){#tip{top:76%}}
+#hud.seated #tip{top:17%;max-width:45%;font-size:12px;background:#03081bb5}
+#hud.seated #task{top:3%;font-size:12px}
+#alerts{position:absolute;right:3%;bottom:5%;padding:8px 13px;background:#061321de;border-right:3px solid #5dffef;color:#8afffc;font:700 clamp(11px,1vw,16px) Consolas;letter-spacing:1px}
+#alerts:empty{display:none}#alerts.hot{border-color:#ff3465;color:#fff;background:linear-gradient(90deg,#1845a7ed,#ba0c3be8)}
+#hud.seated #tip{top:26%}
+</style><div id=menu></div><div id=hud><div id=task></div><canvas width=154 height=154 id=radar></canvas><div id=stats></div><div id=aim>+</div><div id=mark></div><div id=tip></div></div><script>/*GAME*/</script>
