@@ -135,3 +135,23 @@ main:has(#origin)
   opacity: 0 !important;
   pointer-events: none;
 }
+
+#origin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #080f1b 15%, #23364b 66%, #845948);
+  opacity: 0;
+  transition: opacity 0.36s ease-out;
+}
+#origin.pending::before {
+  opacity: 1;
+  transition: none;
+}
+#origin.pending .where {
+  font-size: 0;
+}
+#origin.pending .where::after {
+  content: "LOADING WESTBANK";
+  font-size: 12px;
+}

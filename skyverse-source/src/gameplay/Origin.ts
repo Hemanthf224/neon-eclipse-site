@@ -6,6 +6,17 @@ import "./origin.css";
 export function origin(r: Run, renderView: (dt: number) => void) {
   const plate = document.createElement("section");
   plate.id = "origin";
+  // Keep an immediately skippable cover over the city until its detailed cars
+  // have had a render pass. Never block play on a missing asset.
+  plate.classList.add("pending");
+  const deadline = performance.now() + 5500;
+  const sedan = r.cars.find(
+    (c) => c.kind === "COUPE" && !c.root.userData.sport,
+  );
+  const sports = r.cars.find((c) => c.root.userData.sport);
+  let preparing = true,
+    warm = false;
+
   plate.innerHTML = `<div class="folio">NEON SKYVERSE <b>01</b></div>
  <div class="where">WESTBANK &nbsp; / &nbsp; 07:08</div>
  <div class="storytext" aria-live="polite"><small>ACT I &nbsp; / &nbsp; ISHAN VALE</small>
@@ -46,7 +57,14 @@ export function origin(r: Run, renderView: (dt: number) => void) {
     close,
     frame(dt: number) {
       if (done) return false;
-      elapsed += Math.min(dt, 0.065);
+      if (preparing) {
+        if (warm || performance.now() >= deadline) {
+          preparing = false;
+          plate.classList.remove("pending");
+        }
+        warm = !!(sedan?.root.userData.detail && sports?.root.userData.detail);
+      }
+      if (!preparing) elapsed += Math.min(dt, 0.065);
       if (elapsed >= 10) {
         close();
         return false;

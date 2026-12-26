@@ -831,6 +831,7 @@ export function harbor(r: Run) {
       if (r.racing) race.leave();
       d = fresh();
       load();
+      openingPending = !sandbox;
       save();
       return;
     }
@@ -1360,6 +1361,7 @@ export function harbor(r: Run) {
     options,
   );
   load();
+  let openingPending = !sandbox && !d.stage && !d.step && r.indoor;
   let last = -1;
   function draw() {
     const s = state(),
@@ -1477,7 +1479,11 @@ export function harbor(r: Run) {
     }
   }
   return {
-    startAtHome: !sandbox && !d.stage && !d.step && r.indoor,
+    takeOpening() {
+      if (!openingPending) return false;
+      openingPending = false;
+      return true;
+    },
     draw,
     step,
     frame(dt: number) {

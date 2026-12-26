@@ -98,7 +98,7 @@ const { chromium } = require("playwright-core");
       };
 
     const assert = require("node:assert/strict");
-    await p.locator("#origin").waitFor({ timeout: 100000 });
+    await p.locator("#origin:not(.pending)").waitFor({ timeout: 100000 });
     await wait(1800);
     await view("morning");
     await p.locator("#origin.studio").waitFor({ timeout: 18000 });
@@ -132,6 +132,17 @@ const { chromium } = require("playwright-core");
       { timeout: 85000 },
     );
     assert.equal(await p.locator("#origin").count(), 0);
+    // This browser is a new isolated profile, never a player's existing save.
+    await hit("Escape");
+    await act("reset");
+    await act("confirm");
+    await p.locator("#origin").waitFor({ timeout: 6000 });
+    await hit("Enter");
+    await p.waitForFunction(() =>
+      document.querySelector("#chapter")?.textContent.includes("Wardrobe"),
+    );
+    assert.equal(await p.locator("#origin").count(), 0);
+    console.log("New Game replays opening, Enter skips");
     assert.equal(errors, 0);
     console.log(
       "Campaign, walking, wardrobe, message, exit and checkpoint passed",

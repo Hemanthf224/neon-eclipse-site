@@ -150,21 +150,21 @@ function Game({ loaded }: Ready) {
       rig = cameraRig(r),
       ui = hud(r),
       harborGame = harbor(r);
-    const intro = harborGame.startAtHome
-      ? origin(r, (dt) => {
-          if (!r.indoor) {
-            const tick = Math.min(dt, 1 / 24);
-            r.t += tick;
-            traffic.walk(tick);
-          }
-          map();
-          west.draw();
-          cars.draw();
-          traffic.draw();
-          map.cull();
-          env(dt);
-        })
-      : null;
+    const startIntro = () =>
+      origin(r, (dt) => {
+        if (!r.indoor) {
+          const tick = Math.min(dt, 1 / 24);
+          r.t += tick;
+          traffic.walk(tick);
+        }
+        map();
+        west.draw();
+        cars.draw();
+        traffic.draw();
+        map.cull();
+        env(dt);
+      });
+    let intro: ReturnType<typeof origin> | undefined;
     const cleanup = controls(r, gl.domElement);
     try {
       useGameStore.setState({
@@ -287,7 +287,11 @@ function Game({ loaded }: Ready) {
       harborGame.draw();
     };
     render.current = (dt, now) => {
-      if (!intro?.frame(dt)) simulate(dt, now);
+      if (harborGame.takeOpening()) intro = startIntro();
+      if (!intro?.frame(dt)) {
+        intro = undefined;
+        simulate(dt, now);
+      }
       scene.updateMatrixWorld();
     };
     return () => {
