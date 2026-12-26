@@ -1,5 +1,5 @@
 import { windows } from "../world/StreetAtlas";
-import { outfit } from "../entities/Identity";
+import { outfit, portrait } from "../entities/Identity";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Run, state, add, V } from "../runtime";
@@ -18,6 +18,7 @@ export function civilian(
   female = false,
   ishan = false,
   alternate = false,
+  identity = -1,
 ) {
   let actor: T.Group | undefined,
     mixer: T.AnimationMixer,
@@ -59,6 +60,7 @@ export function civilian(
     };
     parent.add(actor);
     if (ishan) outfit(actor);
+    if (identity >= 0) portrait(actor, identity);
     mixer = new T.AnimationMixer(actor);
     actions = g.animations.map((a) => mixer.clipAction(a).play());
     actor.traverse((o) => {
@@ -210,6 +212,7 @@ export function atmosphere(r: Run) {
     far: 155,
   });
   sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.radius = 2.35;
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.00025;
   const sky = document.createElement("canvas");
@@ -297,11 +300,14 @@ export function atmosphere(r: Run) {
     0,
   );
   sea.rotation.x = -Math.PI / 2;
-  const follow = new V();
+  const follow = new V(),
+    stairTop = new V(0, 117.9, 12),
+    stairBottom = new V(0, 115.88, 6);
   let lastSize = 0;
   return (dt: number) => {
     const st = state(),
       size = presets[st.preset].shadow;
+    sun.shadow.intensity = st.lightingStep >= 3 ? 0.93 : 0;
     if (size !== lastSize) {
       lastSize = size;
       sun.shadow.mapSize.set(size, size);
@@ -327,7 +333,11 @@ export function atmosphere(r: Run) {
     lights[0].position.set(Math.round(r.p.x / 40) * 40 - 6, 4, r.p.z - 6);
     lights[1].position.set(Math.round(r.p.x / 40) * 40 + 6, 4, r.p.z + 2);
     const daylight = !r.indoor && !night && st.weather !== "CLEAR_NIGHT_NEON";
-    if (!reflected && elevations.image instanceof HTMLImageElement && elevations.image.naturalWidth) {
+    if (
+      !reflected &&
+      elevations.image instanceof HTMLImageElement &&
+      elevations.image.naturalWidth
+    ) {
       reflected = true;
       for (let i = 0; i < 16; i++) {
         const h = 92 + ((47 * i) % 95);
@@ -353,6 +363,12 @@ export function atmosphere(r: Run) {
       lights[1].position.set(3, 118.6, 20);
       lights[0].color.set(0xffc379);
       lights[1].color.set(0xffdfa8);
+      // Retarget the existing light pair. Adding/removing point lights here
+      // would invalidate every outdoor standard-material program on exit.
+      const down = T.MathUtils.smoothstep(17 - r.p.z, 0, 5);
+      lights[0].position.lerp(stairTop, down);
+      lights[1].position.lerp(stairBottom, down);
+      lights[0].intensity = lights[1].intensity = 96 - down * 77;
     } else {
       lights[0].color.set(0x00e4ff);
       lights[1].color.set(0xff1758);

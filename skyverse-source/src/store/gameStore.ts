@@ -94,6 +94,7 @@ type State = {
   unlocked: boolean;
   music: boolean;
   photo: boolean;
+  lightingStep: number;
   filters: boolean;
   flashes: boolean;
   bots: number;
@@ -129,6 +130,7 @@ export const useGameStore = create<State>((set, get) => ({
   unlocked: false,
   music: true,
   photo: false,
+  lightingStep: 7,
   filters: true,
   flashes: true,
   bots: 0,

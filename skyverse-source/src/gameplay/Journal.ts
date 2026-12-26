@@ -1,6 +1,6 @@
 // Readable between objectives, including chapters already completed.
 export const notes = [
-  "Amara sent me six seconds of street noise. At the end I can hear Mum calling me in for tea. She’s in the kitchen, two rooms away. The recording came from a tram that vanished twelve years ago.",
+  "Amara sent me four seconds of street noise. At the end I can hear Mum calling me in for tea. She’s in the kitchen, two rooms away. The recording came from a tram that vanished twelve years ago.",
   "Jo recognized the bell. He took the last tram across Foundry Bridge before the line closed. He wants a recording from three different junctions. The coupe has a receiver under the dash.",
   "Three recordings. One time stamp. Rook says two versions of our city are broadcasting on the same frequency. My uncle Jo has the keys to the old tunnel. I brought the sketch from above my desk. We’re going to paint it together.",
   "The little spider on the mural bit me. I woke up with my palm stuck to a locker. Jo’s paint kit came back through the gate without him.",

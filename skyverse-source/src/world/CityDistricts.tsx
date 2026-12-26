@@ -63,11 +63,13 @@ export function StreetObjects() {
     </InstancedRigidBodies>
   );
 }
-import { streetSurface } from "./StreetSurface";
+import { streetSurface, roadLayer } from "./StreetSurface";
 export function WetRoad() {
   const preset = useGameStore((s) => presets[s.preset]),
     night = useGameStore((s) => s.weather === "CYBER_RAIN_NIGHT");
   const useDry = useGameStore((s) => s.weather !== "CLEAR_NIGHT_NEON");
+  const layer = useGameStore((s) => s.lightingStep);
+  roadLayer.value = layer;
   const road = useThree((s) => s.gl);
   const [asphalt, grain] = useMemo(
     () =>
@@ -78,7 +80,7 @@ export function WetRoad() {
             : new URL("../art/worn_asphaltDiffuse.jpg", import.meta.url).href,
         );
         tile.wrapS = tile.wrapT = T.RepeatWrapping;
-        tile.repeat.set(123, 164);
+        tile.repeat.set(123, 180);
         tile.anisotropy = Math.min(8, road.capabilities.getMaxAnisotropy());
         if (!i) tile.colorSpace = T.SRGBColorSpace;
         return tile;
@@ -111,12 +113,12 @@ export function WetRoad() {
     return m;
   }, []);
   return (
-    <mesh receiveShadow position={[-282, 0, 0]} rotation-x={-pi / 2}>
-      <planeGeometry args={[988, 1320]} />
+    <mesh receiveShadow position={[-282, 0, -60]} rotation-x={-pi / 2}>
+      <planeGeometry args={[988, 1440]} />
       {!night && useDry ? (
         <meshStandardMaterial
           map={asphalt}
-          normalMap={grain}
+          normalMap={layer >= 1 ? grain : null}
           onBeforeCompile={streetSurface}
           normalScale={new T.Vector2(0.54, 0.54)}
           roughness={0.88}
@@ -126,12 +128,12 @@ export function WetRoad() {
         <MeshReflectorMaterial
           resolution={preset.reflection}
           map={asphalt}
-          normalMap={grain}
+          normalMap={layer >= 1 ? grain : null}
           normalScale={new T.Vector2(0.32, 0.32)}
           color={night ? "#bebcd4" : "#ffffff"}
           metalness={0.18}
           roughness={0.93}
-          roughnessMap={mask}
+          roughnessMap={layer >= 2 ? mask : null}
           mirror={0.14}
           mixBlur={1}
           blur={[64, 32]}
@@ -168,7 +170,7 @@ export function city(r: Run) {
   const fall = autumn(r),
     plant = garden(r, fall.addTree);
   blocks.mesh.receiveShadow = true;
-  const paint = new Batch(S, 53000, new T.PlaneGeometry(), paving(true));
+  const paint = new Batch(S, 64000, new T.PlaneGeometry(), paving(true));
   paint.mesh.receiveShadow = true;
   const stripeRoad = (
     x: number,
@@ -249,8 +251,8 @@ export function city(r: Run) {
   const sun = add(S, new T.DirectionalLight(0xffd9bb, 2.6), 7, 13, 5);
   sun.name = "key";
   S.add(new T.HemisphereLight(0xd7e6fa, 0xa59b91, 1.21));
-  fixed(r, -282, -0.26, 0, 988, 0.5, 1320);
-  fixed(r, 263, -1.6, 0, 102, 1, 1320);
+  fixed(r, -282, -0.26, -60, 988, 0.5, 1440);
+  fixed(r, 263, -1.6, -60, 102, 1, 1440);
 
   const avenue = avenues(r, blocks);
   const chunks: {
@@ -315,7 +317,7 @@ export function city(r: Run) {
     r.bots.push(new V(b.x, b.h + 2.4, b.z));
   }
   for (let i = -19; i <= 5; i++)
-    for (let j = -16; j < 16; j++) {
+    for (let j = -19; j < 16; j++) {
       const x = i * 40,
         z = j * 40;
       // Buffer strips end at the crosswalk. Reuse the streamed road paint.
@@ -391,16 +393,16 @@ export function city(r: Run) {
   const roadSource = paint.mesh.instanceMatrix.array.slice(0, paint.n * 16);
   const roadColors = paint.mesh.instanceColor!.array.slice(0, paint.n * 3);
   // Index the lane paint by row once instead of scanning the expanded map.
-  const rows = Array.from({ length: 32 }, () => [] as number[]);
+  const rows = Array.from({ length: 36 }, () => [] as number[]);
   for (let i = 0; i < roadColors.length / 3; i++)
-    rows[Math.floor((roadSource[i * 16 + 14] + 640) / 40)]?.push(i);
+    rows[Math.floor((roadSource[i * 16 + 14] + 760) / 40)]?.push(i);
   function roadTiles(x: number, z: number) {
     let count = 0;
     const matrices = paint.mesh.instanceMatrix.array,
       colors = paint.mesh.instanceColor!.array;
     for (
-      let row = Math.max(0, Math.floor((z + 386) / 40));
-      row <= Math.min(31, Math.floor((z + 894) / 40));
+      let row = Math.max(0, Math.floor((z + 506) / 40));
+      row <= Math.min(rows.length - 1, Math.floor((z + 1014) / 40));
       row++
     )
       for (const i of rows[row]) {
@@ -616,21 +618,56 @@ export function city(r: Run) {
       depthWrite: false,
     }),
   );
-  const streaks = new Batch(S, 1850),
-    rain = Array.from({ length: 1800 }, (_, i) => [
+  // Upload immutable drop origins once. Wind, wrapping and the fall are a
+  // vertex operation, even while the player is moving at tether speed.
+  const rainTime = { value: 0 },
+    rainCenter = { value: new V() };
+  const streaks = new Batch(
+    S,
+    1800,
+    new T.PlaneGeometry(),
+    new T.ShaderMaterial({
+      uniforms: { rainTime, rainCenter },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform float rainTime;uniform vec3 rainCenter;varying float fade;
+      void main(){
+        vec3 p=instanceMatrix[3].xyz;
+        p.y=17.-mod(p.y+rainTime*17.,31.);
+        p.x=mod(p.x-.13*p.y+26.5,53.)-26.5;
+        fade=1.-smoothstep(12.,28.,length(p));
+        vec4 view=viewMatrix*vec4(p+rainCenter,1.);
+        view.xy+=vec2(position.x*.017-position.y*.072,position.y*.51);
+        gl_Position=projectionMatrix*view;
+      }`,
+      fragmentShader: `varying float fade;void main(){gl_FragColor=vec4(.38,.62,.88,.49*fade);}`,
+    }),
+  );
+  for (let i = 0; i < 1800; i++)
+    streaks.put(
       seed(i + 71) * 53 - 26,
       seed(i + 34) * 31,
       seed(i + 56) * 53 - 26,
-    ]);
+      1,
+      1,
+      1,
+    );
+  streaks.finish();
   const cones = new Batch(
     S,
-    256,
-    new T.ConeGeometry(1, 1, 12, 1, true),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.095,
+    340,
+    new T.ConeGeometry(1, 1, 18, 1, true),
+    new T.ShaderMaterial({
       depthWrite: false,
+      transparent: true,
       blending: T.AdditiveBlending,
+      vertexShader: `varying float power;void main(){
+     vec3 point=(instanceMatrix*vec4(position,1.)).xyz;
+     vec3 normalWorld=normalize(mat3(instanceMatrix)*normal);
+     float fresnel=max(0.,dot(normalWorld,normalize(cameraPosition-point)));
+     power=pow(fresnel,1.12)*smoothstep(0.,.19,uv.y)*(.16+.84*uv.y*uv.y);
+     gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);}`,
+      fragmentShader: `varying float power;void main(){gl_FragColor=vec4(1.,.71,.44,.31*power);}`,
     }),
   );
   // A set of breakaway lamps at the central approaches.
@@ -968,8 +1005,10 @@ export function city(r: Run) {
             ? 0xfff3dd
             : 0xb6bfff,
       );
-      cones.mesh.visible = s.weather === "CLEAR_NIGHT_NEON";
     }
+    cones.mesh.visible =
+      s.lightingStep >= 5 &&
+      (s.weather === "CLEAR_NIGHT_NEON" || s.weather === "CYBER_RAIN_NIGHT");
     const fade = Math.min(
       1,
       0.036 + Math.pow(Math.max(0, t - transition) / 2, 4),
@@ -1058,21 +1097,9 @@ export function city(r: Run) {
       }
     }
     skyCars.finish();
-    if (s.weather === "CYBER_RAIN_NIGHT")
-      for (const [x, y, z] of rain)
-        streaks.put(
-          r.p.x + x,
-          r.p.y + 17 - ((y + t * 17) % 31),
-          r.p.z + z,
-          0.011,
-          0.46,
-          0.011,
-          0x79a1cc,
-          0,
-          0,
-          0.13,
-        );
-    streaks.finish();
+    rainTime.value = t;
+    rainCenter.value.copy(r.p);
+    streaks.mesh.visible = s.weather === "CYBER_RAIN_NIGHT" && !r.indoor;
     if (s.weather === "CYBER_RAIN_NIGHT" && r.p.y < 16)
       for (let i = 0; i < 84; i++) {
         const scale = 0.04 + ((t * 1.34 + seed(i)) % 1) * 0.36;

@@ -155,7 +155,7 @@ export function hud(r: Run) {
     for (let i = -3; i <= 3; i++) {
       if (col + i >= -19 && col + i <= 5)
         a.fillRect((col + i) * 40 - r.p.x - 4, -100, 8, 210);
-      if (row + i >= -16 && row + i < 16)
+      if (row + i >= -19 && row + i < 16)
         a.fillRect(-100, (row + i) * 40 - r.p.z - 4, 210, 8);
     }
     function dot(p: { x: number; z: number }, c: string, k: number) {
@@ -184,6 +184,12 @@ export function hud(r: Run) {
           : []
     )[r.activeIndex];
     if (target) dot(target, "#fff438", 5);
+    else if (r.storyTarget && !state().mission) {
+      const dx = r.storyTarget.x - r.p.x,
+        dz = r.storyTarget.z - r.p.z;
+      const k = Math.min(1, 81 / Math.max(1, Math.hypot(dx, dz)));
+      dot({ x: r.p.x + k * dx, z: r.p.z + k * dz }, "#ffbf55", 5);
+    }
     a.rotate(r.yaw);
     a.beginPath();
     a.moveTo(0, -10);

@@ -1,0 +1,130 @@
+#captions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font:
+    600 14px/1.4 "Segoe UI",
+    sans-serif;
+  color: #fff7ea;
+}
+#arrival {
+  position: absolute;
+  bottom: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow:
+    0 2px 7px #000,
+    0 0 16px #07121c;
+}
+#arrival strong {
+  font: 800 clamp(19px, 2.45vw, 38px) "Segoe UI";
+  display: block;
+  letter-spacing: -0.04em;
+}
+#arrival small,
+#way,
+#effort,
+#pedLabel {
+  font: 700 12px monospace;
+  letter-spacing: 0.08em;
+}
+#arrival small {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffe0aa;
+}
+#bubble,
+#pedLabel {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 7px 12px;
+  background: #12212be8;
+  color: #8cffe6;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px #08122855;
+}
+#bubble {
+  border-left: 3px solid #ffbf69;
+  max-width: 240px;
+}
+#bubble span {
+  display: block;
+  color: #fff5db;
+  font-weight: 500;
+}
+#bubble:after {
+  content: "";
+  position: absolute;
+  left: 47%;
+  bottom: -9px;
+  border: 5px solid transparent;
+  border-top-color: #12212b;
+}
+#way {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 11px;
+  border-radius: 20px;
+  background: #0b192bbb;
+}
+#way i {
+  display: inline-block;
+  color: #ffbd55;
+  font: 900 18px sans-serif;
+  vertical-align: -1px;
+}
+#effort {
+  position: absolute;
+  bottom: 14%;
+  left: 2%;
+  width: 140px;
+  padding: 9px 12px;
+  background: #091828d1;
+}
+#effort i {
+  display: block;
+  margin-top: 6px;
+  height: 4px;
+  background: linear-gradient(90deg, #ffba6e, #6bfce1);
+  transform-origin: left;
+}
+#rush {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 56deg,
+    transparent 0deg 4deg,
+    #ffe8bd55 4.16deg,
+    transparent 4.31deg 7deg
+  );
+  mask-image: radial-gradient(ellipse, transparent 52%, #000 98%);
+}
+#origin .more {
+  position: absolute;
+  left: calc(6vw + 210px);
+  bottom: 7vh;
+  display: flex;
+  gap: 5px;
+}
+#origin .more button {
+  position: static;
+  background: #101929dd;
+  color: #ffe0a2;
+  cursor: pointer;
+}
+#origin .more button:hover {
+  background: #32565b;
+}
+@media (max-width: 800px) {
+  #origin .more {
+    left: 5.5vw;
+    bottom: 1vh;
+  }
+  #origin .more button {
+    padding: 0.7em;
+  }
+}

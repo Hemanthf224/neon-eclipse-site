@@ -1,8 +1,36 @@
 [Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
 
+# The Thread Between Worlds
+
+This update adds a hinged apartment door, a walkable stairwell, 72 new blocks in the north, Meridian Terminal, more detailed brick, road and vehicle materials, weather effects, an original instrumental, and a rescue scene with two power-routing outcomes. A new compass, the gold minimap marker, dialogue replies and the field notes help you navigate the campaign. The story, free play and bicycle saves keep their original keys. Chapter replay uses its own save.
+
+## Chapter 1 and running
+
+1. Open Skyverse in a desktop WebGL2 browser. Press Enter during the introduction. Existing players resume automatically. To replay the opening without replacing a campaign, press Esc, then select Field notes, Chapter select and First Day. Use Esc and Resume main checkpoint to leave replay.
+2. Move with WASD and turn with the mouse or arrow keys. Walk to the wardrobe on the left and press E. Confirm with E or pick a different shirt. Walk across to the laptop, press E and listen to Amara’s story through the text. Choose a question or press E to advance.
+3. Go to the center door and press E. Watch the door swing open, walk through, descend the stairs and follow the lobby exit to Copper Row. Walk to Mum, read the bubble above her and press E. Reload the page to verify your checkpoint.
+4. Hold Shift and W on the street. The stamina bar falls and the camera widens. Press Space while sprinting to carry speed into a jump. Let go to recover. Caps Lock or the Run lock button in Esc toggles running. Reduced motion disables the sprint lines and lens kick.
+5. M opens transit when outside on foot. Select Go to story stop to reach Jo. E opens the conversation. Let Jo drive or take the wheel. Walk up to the car, press F to board and use W if driving. Press F when parked at Lumen Institute.
+
+## Traversal, story and graphics
+
+Finish the mural and tunnel circuit. Fit the prototype and press T to transform. U cycles suits. Jump with Space and hold W and right mouse to link tethers. Release on the upswing. Press Space in the air for a trick, and use a direction to vary it. Keep W held against a wall after a jump to run up it. Use M and the story stop to return to the training route.
+
+At Breakwater choose Qualifying and hold W through one timed lap. Use Z and E for scans, and transform before using rooftop relays. The Foundry choice gives immediate aid or credits. The last circuit lets you confirm or change the routing before going home with Jo. Use M to revisit the terminal after the ending, take a neighborhood job or enter one of the pocket worlds.
+
+G cycles quality, K changes style, Y changes weather and N toggles the music. Stand still on Copper Row in daylight with the High preset. Press F7 once to see the base material, then seven more times to compare normal maps, roughness, soft shadows, ambient occlusion, volumetric light, bloom and ACES. Each step keeps the camera in place. This comparison controls the road, facade relief and lighting pipeline. Other objects retain their own materials. Scenes with bright sky gaps show the shafts best. Night and rain use the lamp cones. Audio starts after a key press or click. The original track is Rooftop Radio, composed with Sound and encoded locally as Opus. Browsers lacking WebM audio decoding retain the existing swing score.
+
+## Reproducing the checks
+
+With the existing Vite dependencies available, run `npm run check`, `npm test`, `node tests/save.cjs` and `node tests/harbor.cjs`. To build the single file, run `npm run build` then `node offline.mjs`. For a web build in PowerShell, set `$env:WEB_BUILD=1` and run `node_modules/.bin/vite.cmd build --outDir web`. Serve web on localhost. Clear WEB_BUILD before building the offline version.
+
+The browser checks use an existing Edge and Playwright Core installation and isolated test profiles. Run `node campaign.cjs <url>` for the complete story with transit, the Jo passenger option, qualifying, Transit ending and replay isolation. Run `node firstact.cjs <url>` for the manual driving path and swing timing. The Homes check in `node ending.cjs <url>` starts from a chapter 14 checkpoint. Run `node layers.cjs <url>` for the seven rendering steps, audio decode and frame timing. Run `node physics.cjs` and `node physics.cjs ride` against the local web build for collision, swing, traffic, car and bicycle checks. Frame samples are measured with requestAnimationFrame in a browser viewport, and do not guarantee hardware frame rates.
+
+
+
 In chapter 3, take the paint kit and use E at the wall to paint your tunnel mark. Choose Copper or Mint to customize the first suit. Finish the circuit and press T after fitting the prototype. For an on-foot launch, jump then hold W and right mouse. Use A or D to bias the next anchor. Release on the upswing, or press Space for a vault. Run `node firstact.cjs <served-url>` in an isolated test profile to check this route.
 
-New games open with Act I, A Bite and a Burden. Press Enter or click Begin Story to skip the two opening shots. Walk to the wardrobe, read Amara’s message and leave the apartment. Existing campaign checkpoints resume automatically. Test the opening and checkpoint reload with `node storycheck.cjs` followed by the served URL.
+New games open with Act I, A Bite and a Burden. Press Enter or click New Story to skip the two opening shots. Walk to the wardrobe, read Amara’s message and leave the apartment. Existing campaign checkpoints resume automatically. Test the opening and checkpoint reload with `node storycheck.cjs` followed by the served URL.
 
 [Ride Westbank](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride) starts on a pedal bicycle with its own save. In the story or free play, cycle O until BICYCLE appears, then B to summon and F to mount. BIKE is the motorcycle. Pedal straight to the Westbank relay, then press E to open Amara’s message and choose Go home to start or resume the campaign. W pedals, A/D steer, Shift boosts, S brakes. Release and press S again at rest to reverse. V switches cameras and F dismounts at low speed. Use Esc for the story. Test with node physics.cjs ride.
 

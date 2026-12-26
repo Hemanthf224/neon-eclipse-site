@@ -55,6 +55,17 @@ export function* parcels() {
         height > 0.928 ? 36 + height * 26 : 15 + Math.floor(4 * height) * 3.28;
       yield { x, z, h, id, old: true, attached: true, d: district(x, z) };
     }
+  // North terminal district. Keep all existing parcel and collectible IDs stable.
+  for (let i = -19; i < 5; i++)
+    for (let j = -19; j < -16; j++) {
+      const x = i * 40 + 20,
+        z = j * 40 + 20;
+      const old = i < -8 || j === -19;
+      const h = old
+        ? 19 + Math.floor(seed(++id) * 9) * 3.32
+        : 75 + seed(++id) * 212;
+      yield { x, z, h, id, old, attached: old, d: district(x, z) };
+    }
 }
 export function* frontages(x: number, z: number, h: number, id: number) {
   const rows = h > 78 ? 2 : 3,

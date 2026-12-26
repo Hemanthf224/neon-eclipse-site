@@ -1,3 +1,5 @@
+import { landmarks } from "./Stations";
+import { captions, voice, cast, places } from "./Voices";
 import { commissions, jobs } from "./Commissions";
 import { crossings, worlds } from "./Crossings";
 import { notes, decision } from "./Journal";
@@ -42,11 +44,14 @@ const titles = [
 const ride = typeof location !== "undefined" && location.hash === "#ride";
 const sandbox =
   ride || (typeof location !== "undefined" && location.hash === "#free");
-const key = ride
-  ? "neon.skyverse.ride.1"
-  : sandbox
-    ? "neon.skyverse.free.1"
-    : "neon.skyverse.harbor.1";
+const replay = typeof location !== "undefined" && location.hash === "#replay";
+const key = replay
+  ? "neon.skyverse.replay.1"
+  : ride
+    ? "neon.skyverse.ride.1"
+    : sandbox
+      ? "neon.skyverse.free.1"
+      : "neon.skyverse.harbor.1";
 const fresh = () => ({
   version: 1,
   stage: 0,
@@ -121,7 +126,8 @@ function restore() {
       !d.pos.every(Number.isFinite) ||
       d.pos[0] < -980 ||
       d.pos[0] > 285 ||
-      Math.abs(d.pos[2]) > 654 ||
+      d.pos[2] > 654 ||
+      d.pos[2] < -774 ||
       d.pos[1] < 0 ||
       d.pos[1] > 400 ||
       d.suit < 0 ||
@@ -148,7 +154,7 @@ type Site = [string, number, number];
 const stops: Site[] = [
   ["Copper Row", -40, 68],
   ["Jo’s Garage", -40, 54],
-  ["Lumen Institute", -40, -40],
+  ["Lumen Institute", -40, -54],
   ["Prism Spires", 0, 55],
   ["Saffron Junction", 40, 15],
   ["Breakwater GP", 80, 60],
@@ -166,13 +172,14 @@ const stops: Site[] = [
   ["Clocktower Park", -580, 148],
   ["West River", -760, 60],
   ["Bridge overlook", -870, 0],
+  ["Meridian • North Terminal", 0, -720],
 ];
 const routes: Site[][] = [
   [
     ["Wardrobe", -4, 17.6],
     ["Amara’s message", 4, 17.6],
     ["Leave home", 0, 15.6],
-    ["Meet Nira at the plaza", -40, 62],
+    ["Find Mum on Copper Row", -40, 62],
   ],
   [
     stops[1],
@@ -189,13 +196,13 @@ const routes: Site[][] = [
     ["Stop the surge", -24, -40],
   ],
   [
-    ["Meet Dr. Rook", -24, -40],
-    ["Transform • T", -24, -40],
+    ["Meet Dr. Rook at Jo’s garage", -40, 54],
+    ["Transform • T", -40, 54],
   ],
   [
     ["Training • E on the roof", 20, 60],
     ["Link three tethers • jump + hold right mouse", 0, 40],
-    ["Climb a wall with W and land on a roof", 0, 0],
+    ["Climb a wall with W and land on a roof", 20, 78.4],
   ],
   [
     stops[4],
@@ -216,20 +223,20 @@ const routes: Site[][] = [
   ],
   [stops[9], ["Repair relay B", 40, -160], ["Repair relay C", 80, -160]],
   [
-    ["Amara", -40, -40],
-    ["Rook", -32, -40],
-    ["Nira", -24, -40],
-    ["Set gate limits", -16, -40],
+    ["Amara", 160, 50],
+    ["Rook", 160, 42],
+    ["Nira", 160, 34],
+    ["Set gate limits", 160, 26],
   ],
   [
-    ["Secure plaza", 0, 20],
-    ["Secure station", 40, 0],
+    ["Secure the observatory", 80, -165],
+    ["Secure the station under the El", -640, 123],
     ["Secure the harbor", 160, 50],
   ],
   [
     stops[11],
     ["Reconnect with a swing", 80, -180],
-    ["Route power to the harbor", 80, -200],
+    ["Route power at Lumen Harbor", 160, -200],
   ],
   [],
 ];
@@ -321,13 +328,49 @@ export function harbor(r: Run) {
     0.25,
     new T.OctahedronGeometry(),
   );
-  const host = group(r.scene),
-    animate = civilian(host, true),
-    partner = group(r.scene),
-    talk = civilian(partner);
+  const ui = captions(r);
+  landmarks(r, stops);
+  const castList = [
+    "Mum",
+    "Jo",
+    "Dr. Mae Rook",
+    "Echo-Kite",
+    "Nira Vale",
+    "Amara Sen",
+    "Sol Nex",
+  ].map((who, idx) => {
+    const model = group(r.scene);
+    const motion = civilian(
+      model,
+      [0, 2, 4, 5].includes(idx),
+      false,
+      [0, 3, 5, 6].includes(idx),
+      idx,
+    );
+    model.scale.setScalar([0.95, 1.025, 1, 0.97, 0.975, 0.94, 1.06][idx]);
+    return { who, model, motion };
+  });
   const cart = group(r.scene);
   part(cart, basic(0xee713a), 0, 0.68, 0, 1, 0.9, 1.38);
   part(cart, basic(cyan, 2), 0, 0.91, 0.72, 0.9, 0.1, 0.06);
+  for (const side of [-1, 1]) {
+    for (const z of [-0.42, 0.42])
+      part(
+        cart,
+        basic(0x191c24),
+        0.5 * side,
+        0.24,
+        z,
+        0.22,
+        0.22,
+        0.076,
+        new T.CylinderGeometry(1, 1, 1, 14),
+      ).rotation.z = pi / 2;
+    part(cart, basic(0xffffff), side * 0.509, 0.68, 0, 0.03, 0.13, 0.58);
+    part(cart, basic(0xffffff), side * 0.51, 0.68, 0, 0.03, 0.54, 0.13);
+    part(cart, basic(0x393635), side * 0.48, 1.24, -0.5, 0.036, 1.54, 0.035);
+  }
+  part(cart, basic(0xe7a744), 0, 2, -0.13, 1.24, 0.09, 1.54);
   const target = new V(),
     screen = new V();
   const roof = (x: number, z: number) =>
@@ -422,8 +465,10 @@ export function harbor(r: Run) {
     notice = text;
     expire = r.t + duration;
   }
+  let replacing = false;
   function save() {
     const s = state();
+    if (location.hash === "#replay" && replay && replacing) return;
     d.job = errands.id;
     d.jobStep = errands.step;
     d.hero = s.mode === "RUNNER" && s.unlocked && !r.indoor;
@@ -477,9 +522,11 @@ export function harbor(r: Run) {
       "--text",
       String(clamp(d.scale, 0.8, 1.4)),
     );
+    r.passenger = false;
     arrive(d.home ? homeSpot : new V().fromArray(d.pos), d.home);
     state().setMode(d.hero && d.unlocked && !d.home ? "RUNNER" : "CIVILIAN");
     if (d.stage === 1 && d.step > 0) d.step = 0;
+    if (inBay(d.stage, d.step) && !r.indoor) r.yaw = -1.21;
   }
   function complete() {
     if (d.stage >= 14) return;
@@ -492,6 +539,8 @@ export function harbor(r: Run) {
     selected = -1;
     links = 0;
     climbed = false;
+    if (d.stage === 3) enterBay(-40, 54);
+    if (d.stage === 2) r.passenger = false;
     if (d.stage === 5) store.setState({ weather: "CYBER_RAIN_NIGHT" });
     if (d.stage === 6) store.setState({ weather: "OVERCAST_DAY" });
     if (d.stage === 7 || d.stage === 12)
@@ -506,15 +555,19 @@ export function harbor(r: Run) {
     if (d.stage === 14) {
       state().setMode("CIVILIAN");
       store.setState({ weather: "GOLDEN_HOUR" });
-      arrive(homeSpot, true);
+      arrive(new V(0, 1.16, -716.2));
       show(
         "STORY",
         "The last passenger",
-        notes[14] +
+        "I pull Jo across the gap. He smells of engine oil and the tunnel paint. “You got taller,” he says. “You got late,” I say. " +
+          notes[14] +
           " " +
           decision(d.choice) +
           " Mum hands me the orange marker. This time we draw the next line together.",
-        [["close", "Return home / E"]],
+        [
+          ["close", "Meet Jo on the platform / E"],
+          ["goHome", "Take the tram home"],
+        ],
       );
     }
     save();
@@ -590,16 +643,18 @@ export function harbor(r: Run) {
         " credits · " +
         (d.owned ? "Coupe owned" : "Guest vehicles"),
       [
-        ["close", "Resume"],
+        ["close", "Continue"],
+        ...(replay ? [["backStory", "Resume main checkpoint"]] : []),
+        ["runLock", r.runLock ? "Run lock on" : "Run lock off"],
         ["save", "Save checkpoint"],
-        ["music", state().music ? "Swing theme on" : "Swing theme off"],
+        ["music", state().music ? "Music on" : "Music off"],
         ["reduce", d.reduced ? "Reduced motion" : "Full motion"],
         ["journal", "Field notes"],
         ["cycle", d.autoTime ? "Clock • running" : "Clock • manual"],
         ...(visit.active ? [["return", "Leave crossing"]] : []),
-        ["ride", "Pedal bicycle • Westbank"],
+        ["ride", "Ride Westbank"],
         ["session", sandbox ? "Resume story" : "Free play • unlocked"],
-        ...(!sandbox ? [["reset", "New game"]] : []),
+        ...(!sandbox ? [["reset", "New Story"]] : []),
       ],
       '<label>Music volume<input id="vol" type="range" min="0" max="1" step=".05" value="' +
         d.volume +
@@ -632,10 +687,11 @@ export function harbor(r: Run) {
       "Lumen Harbor",
       "Choose a stop to travel. Walk to the gold marker and press E. Travel is optional.",
       [
+        ...(d.stage < 14 ? [["route", "◆ Go to story stop"]] : []),
         ["work", "Neighborhood jobs"],
         ...(errands.id >= 0 ? [["jobstop", "Job stop"]] : []),
         ...stops.map(([name], i) => ["to" + i, name]),
-        ...(d.stage < 14 ? [["route", "Story stop"]] : []),
+
         ...(d.stage >= 10
           ? worlds.map((name, i) => [
               "gate" + i,
@@ -650,14 +706,22 @@ export function harbor(r: Run) {
     g.fillStyle = "#0b1227";
     g.fillRect(0, 0, 640, 210);
     g.fillStyle = "#263650";
+    // Linear downtown, compressed over the long approaches to the north
+    // terminal. The same projection is used for the grid and all markers.
+    const mapY = (z: number) =>
+      110 +
+      Math.sign(z) *
+        (Math.min(Math.abs(z), 200) * 0.34 +
+          Math.max(0, Math.abs(z) - 200) * 0.057);
     for (let j = -24; j <= 7; j++) {
       g.fillRect(495 + j * 19.2, 0, 2, 210);
-      g.fillRect(0, 107 + j * 19.6, 640, 2);
+      for (const sign of [-1, 1])
+        if (j < 0 && j >= -19) g.fillRect(0, mapY(sign * j * 40), 640, 1);
     }
     const dot = (x: number, z: number, col: string, name: string) => {
       g.fillStyle = col;
       const px = 495 + x * 0.48,
-        py = 107 + z * 0.49;
+        py = mapY(z);
       g.fillRect(px - 3, py - 3, 6, 6);
       if (
         [
@@ -666,6 +730,7 @@ export function harbor(r: Run) {
           "Prism Spires",
           "Observatory",
           "West River",
+          "Meridian • North Terminal",
           "Clocktower Park",
           "Foundry",
           "Breakwater GP",
@@ -677,13 +742,27 @@ export function harbor(r: Run) {
     dot(target.x, target.z, "#ffa849", "◆");
     dot(r.p.x, r.p.z, "white", "YOU");
   }
+  let reply = () => {};
   function prompt(title: string, body: string, next = "accept") {
+    const lines = voice(d.stage, d.step, d.choice);
+    reply = () =>
+      show(
+        "STORY",
+        lines[0],
+        "Ish · “" + lines[2] + "”<br><br>" + lines[0] + " · “" + lines[3] + "”",
+        [
+          [next, "Continue  /  E"],
+          ["close", "Come back later"],
+        ],
+      );
     show(
       "STORY",
       title,
       body,
       [
-        [next, "Accept  /  E"],
+        [next, d.stage === 1 ? "Drive the coupe / E" : "Continue  /  E"],
+        ...(d.stage === 1 ? [["joDrives", "Let Jo drive"]] : []),
+        ["ask", lines[2]],
         ["close", "Later  /  Esc"],
       ],
       '<div class="panelArt scene' +
@@ -727,6 +806,22 @@ export function harbor(r: Run) {
       chain = pin === code[chain] ? chain + 1 : 0;
       if (chain === 3) {
         close();
+        if (d.stage === 13) {
+          arrive(new V(0, 1.16, -716.2));
+          show(
+            "STORY",
+            "Meridian • Platform 06",
+            "Jo has the last child in his arms. I catch his wrist and pull. The tram doors fold shut behind us. Sol’s voice crackles over the radio. “One circuit left, Ish. We can still change the routing.” Your earlier choice was " +
+              (d.choice || "pending") +
+              ".",
+            [
+              ["finalHomes", "Homes • keep the clinic powered"],
+              ["finalTransit", "Transit • restart the railway"],
+              ["retryGate", "Return to the relay"],
+            ],
+          );
+          return;
+        }
         const origin = d.stage === 2;
         advance();
         if (origin)
@@ -740,6 +835,110 @@ export function harbor(r: Run) {
   }
   let onPin = (n: number) => {};
   function choose(v: string) {
+    if (v === "ask") return reply();
+    if (v === "retryGate") {
+      close();
+      arrive(new V(160, 1.2, -198));
+      return;
+    }
+    if (v === "finalHomes" || v === "finalTransit") {
+      close();
+      d.choice = v === "finalHomes" ? "Homes" : "Transit";
+      complete();
+      return;
+    }
+    if (v === "goHome") {
+      close();
+      arrive(homeSpot, true);
+      save();
+      return;
+    }
+    if (v === "runLock") {
+      r.runLock = !r.runLock;
+      return settings();
+    }
+    if (v === "backStory") {
+      location.hash = "story";
+      location.reload();
+      return;
+    }
+    if (v === "codex") {
+      const names = new Set<string>();
+      return show(
+        "FIELD NOTES",
+        "People & places",
+        decision(d.choice),
+        [
+          ["journal", "Journal"],
+          ["close", "Continue"],
+        ],
+        places
+          .slice(0, d.stage + 1)
+          .map((place, k) => {
+            const name = cast[k][0];
+            const entry = names.has(name)
+              ? ""
+              : "<p>" + name + " · " + cast[k][1] + "</p>";
+            names.add(name);
+            return (
+              '<section class="entry"><b>' +
+              String(k + 1).padStart(2, "0") +
+              " / " +
+              place +
+              "</b>" +
+              entry +
+              "</section>"
+            );
+          })
+          .join(""),
+      );
+    }
+    if (v === "replays")
+      return show(
+        "REPLAY",
+        "Select chapter",
+        "Replay saves separately. Use Esc to resume your main checkpoint.",
+        [
+          ...titles
+            .slice(0, d.stage + 1)
+            .map((name, k) => ["replay" + k, name]),
+          ["close", "Cancel"],
+        ],
+      );
+    if (v.startsWith("replay")) {
+      const stage = Number(v.slice(6));
+      if (!Number.isInteger(stage) || stage < 0 || stage > d.stage) return;
+      const [, x, z] = routes[stage][0] ?? stops[20];
+      const home = stage === 0;
+      const pos = inBay(stage, 0)
+        ? [x - 4.37, 1.16, z + 0.83]
+        : home
+          ? homeSpot.toArray()
+          : stage === 4
+            ? [20, roof(20, 60) + 1.2, 60]
+            : [x, 1.2, z + 1.7];
+      const checkpoint = {
+        ...d,
+        stage,
+        step: 0,
+        unlocked: stage >= 4,
+        hero: stage >= 4 && stage < 14,
+        job: -1,
+        jobStep: 0,
+        home,
+        pos,
+        choice: stage > 8 ? d.choice : "",
+        weather: stage === 5 ? 2 : stage === 7 || stage === 12 ? 3 : 0,
+      };
+      localStorage.setItem(
+        "neon.skyverse.replay.1",
+        JSON.stringify(checkpoint),
+      );
+      replacing = true;
+      location.hash = "replay";
+      location.reload();
+      return;
+    }
     if (v.startsWith("pin")) return onPin(+v.slice(3));
     if (v === "music") {
       state().toggle("music");
@@ -801,7 +1000,11 @@ export function harbor(r: Run) {
         "JOURNAL",
         "Ishan’s field notes",
         decision(d.choice),
-        [["close", "Back to game"]],
+        [
+          ["codex", "People & places"],
+          ["replays", "Chapter select"],
+          ["close", "Back to game"],
+        ],
         notes
           .slice(0, d.stage + 1)
           .map(
@@ -863,6 +1066,8 @@ export function harbor(r: Run) {
       return;
     }
     if (v === "confirm") {
+      r.runLock = false;
+      r.stamina = 1;
       if (visit.active) leaveWorld();
       if (r.racing) race.leave();
       d = fresh();
@@ -888,6 +1093,7 @@ export function harbor(r: Run) {
         v === "route" ? routes[d.stage][d.step] : stops[+v.slice(2)];
       if (point) {
         const [, x, z] = point;
+        if (v === "route" && inBay(d.stage, d.step)) return enterBay(x, z);
         const training = d.stage === 4 && d.step === 0 && v === "route";
         if (v === "route" && d.stage === 10 && position())
           return arrive(target.clone().add(new V(0, 0.18, 0)));
@@ -922,7 +1128,8 @@ export function harbor(r: Run) {
       save();
       return;
     }
-    if (v === "pilot") {
+    if (v === "pilot" || v === "joDrives") {
+      r.passenger = v === "joDrives";
       const car = r.cars[5];
       car.body.setTranslation(new V(-40, 0.98, 50), true);
       car.body.setLinvel(new V(), true);
@@ -988,18 +1195,18 @@ export function harbor(r: Run) {
           "“Headphones on, Ish. Four seconds in, you hear a train and someone calling your name. I think it’s your mum. Ask her before you take Jo’s car.”",
         );
       else if (i === 2) {
-        arrive(new V(-40, 1.12, 68));
-        advance();
+        room.open();
+        r.sound.play("tension");
       } else
         prompt(
-          "Nira Vale",
+          "Mum",
           "“I called you like that the day we moved in. That train disappeared twelve years ago, Ish. Whatever you hear at school today, call me. Even if it’s embarrassing. Especially then.”",
         );
     } else if (n === 1) {
       if (!i)
         prompt(
           "Jo · Workshop",
-          "“Your first day, and I’m already making you late. Drive us to the Institute. My receiver needs three readings on the way. After class, we’ll finish that tunnel piece. Promise.”",
+          "“Your first day, and I’m already making you late. I’ll drive us to the Institute, unless you want a lesson. My receiver needs three readings on the way. After class, we’ll finish that tunnel piece. Promise.”",
           "pilot",
         );
     } else if (n === 2) {
@@ -1071,7 +1278,7 @@ export function harbor(r: Run) {
       else
         prompt(
           "The relay choice",
-          "Inspect the damaged relay and allocate the emergency power.",
+          "Sol Nex · “A tram full of people is trapped between streets. Every minute I keep that gate open takes power from Copper Row. Find the drone relay and decide who gets the backup supply.”",
         );
     } else if (n === 9) {
       if (!i) {
@@ -1113,11 +1320,25 @@ export function harbor(r: Run) {
         );
     }
   }
+  // Locate conversations in the open-front rooms, not in passing traffic.
+  // The arrival point is on the apron looking through the open entrance.
+  function inBay(n: number, i: number) {
+    return !i && (n === 2 || n === 3 || n === 5 || n === 11);
+  }
+  function enterBay(x: number, z: number) {
+    arrive(new V(x - 4.37, 1.16, z + 0.83));
+    r.yaw = -1.21;
+  }
   function position() {
+    if (d.stage === 14 && !sandbox) {
+      target.set(0, 1, -720);
+      return false;
+    }
     const route = routes[d.stage][d.step];
     if (!route) return false;
     const [, x, z] = route;
-    target.set(x, r.indoor ? 116 : 1, z);
+    target.set(x - (inBay(d.stage, d.step) ? 5.74 : 0), r.indoor ? 116 : 1, z);
+    if (r.indoor && room.isOpen()) target.set(0, 113.52, 4.55);
     if ((d.stage === 4 && !d.step) || d.stage === 10) target.y = roof(x, z) + 1;
     if (d.stage === 10) {
       const baseX = x + 20,
@@ -1127,6 +1348,15 @@ export function harbor(r: Run) {
     return true;
   }
   function step(dt: number) {
+    if (r.indoor) {
+      room.tick(dt);
+      if (room.isOpen() && r.p.z < 6.32 && r.p.y < 114.9) {
+        arrive(new V(-40, 1.12, 68));
+        if (!d.stage && d.step === 2) advance();
+        else save();
+        return;
+      }
+    }
     if (
       ride &&
       !declined &&
@@ -1203,6 +1433,17 @@ export function harbor(r: Run) {
       ])
         r.press.delete(k);
     }
+    if (
+      n === 13 &&
+      i === 2 &&
+      !r.car &&
+      r.p.z < -700 &&
+      Math.abs(r.p.x) < 6 &&
+      r.tap("KeyE")
+    ) {
+      puzzle();
+      return;
+    }
     if (n === 1 && i === 1 && r.car === r.cars[5]) {
       advance();
       notify("Jo · Hear that bell? Turn the dial up, Ish.", 2.2);
@@ -1248,9 +1489,26 @@ export function harbor(r: Run) {
     )
       advance();
     if (r.tap("KeyE") && !r.car) {
-      if (r.indoor && n > 0 && r.p.z < 17.5) {
-        arrive(new V(-40, 1.15, 68));
-        save();
+      if (
+        n === 14 &&
+        !sandbox &&
+        !r.indoor &&
+        Math.hypot(r.p.x, r.p.z + 720) < 6
+      ) {
+        show(
+          "STORY",
+          "Jo",
+          "“Your mum told me to bring you home by eight. I think we missed it.” " +
+            decision(d.choice),
+          [
+            ["goHome", "Go home with Jo / E"],
+            ["close", "Keep exploring"],
+          ],
+        );
+        return;
+      }
+      if (r.indoor && n > 0 && r.p.z < 17.5 && Math.abs(r.p.x) < 2.5) {
+        room.open();
         return;
       }
       if (r.indoor && n > 0 && r.p.x < -2 && r.p.z < 19) {
@@ -1385,6 +1643,26 @@ export function harbor(r: Run) {
     "keydown",
     (e) => {
       if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.code === "F7" && !r.lockedUI && !r.racing) {
+        e.preventDefault();
+        const lightingStep = (state().lightingStep + 1) % 8;
+        store.setState({ lightingStep });
+        notify(
+          lightingStep +
+            "/7 · " +
+            [
+              "Base materials",
+              "Normal maps",
+              "Roughness maps",
+              "Soft shadows",
+              "Contact occlusion",
+              "Volumetric light",
+              "Bloom",
+              "ACES filmic",
+            ][lightingStep],
+        );
+        return;
+      }
       if (r.lockedUI || r.racing || e.code === "Escape" || e.code === "KeyM") {
         if (
           r.racing &&
@@ -1432,6 +1710,7 @@ export function harbor(r: Run) {
   );
   load();
   let openingPending = !sandbox && !d.stage && !d.step && r.indoor;
+  let lastChapter = "";
   let last = -1;
   function draw() {
     const s = state(),
@@ -1443,29 +1722,67 @@ export function harbor(r: Run) {
     const roaming = visit.active || errands.id >= 0 || (n === 4 && i > 0);
     const visible =
       has && !s.photo && !s.mission && !roaming && (!r.indoor || n === 0);
+    r.storyTarget = visible ? target : null;
     pin.visible = visible;
     pin.position.copy(target);
     pin.position.y -= 0.92;
     shard.rotation.y = r.t * 2;
     cart.visible = n === 5 && i === 2;
+    r.storyChapter = n;
+    const reunion = n === 14 && !sandbox;
     const npc =
       !visit.active &&
       errands.id < 0 &&
       !r.indoor &&
-      has &&
+      (has || reunion) &&
       dist < 55 &&
-      (!i || n === 11 || n === 0 || n === 6);
-    host.visible = npc && n !== 1;
-    partner.visible = npc && n === 1;
-    for (const o of [host, partner]) {
-      o.position.copy(target);
-      o.position.x += 1.25;
-      o.rotation.y = Math.atan2(o.position.x - r.p.x, o.position.z - r.p.z);
-    }
-    animate(host.visible, r.t, 0);
-    talk(partner.visible, r.t, 0);
+      (!i || n === 11 || n === 0 || n === 2 || n === 6);
+    const actorId =
+      n === 11
+        ? [5, 2, 4, 6][i]
+        : n === 2 && i > 0
+          ? 1
+          : [0, 1, 2, 2, 3, 4, 5, 5, 6, 1, 3, 5, 3, 3, 1][n];
+    const actor = npc ? castList[actorId].model : undefined;
+    castList.forEach(({ model, motion }, id) => {
+      if (model !== actor) {
+        if (model.visible) {
+          model.visible = false;
+          motion(false, r.t, 0);
+        }
+        return;
+      }
+      model.visible = true;
+      model.position.copy(target);
+      model.position.x += inBay(n, i) ? -0.52 : 1.29;
+      model.position.z -= 0.4 + Math.min(1.75, Math.max(0, dist - 4) * 0.24);
+      model.position.y += model.scale.y - 1;
+      model.rotation.y = Math.atan2(
+        model.position.x - r.p.x,
+        model.position.z - r.p.z,
+      );
+      motion(
+        true,
+        r.t,
+        dist > 4 && dist < 11 ? 0.42 : 0,
+        [7, 8, 11, 0, 2, 4, 5][id],
+        id === 5 && dist < 5,
+        Math.sin(r.t) * 0.12,
+      );
+    });
     if (r.t - last < 0.055 && !s.photo) return;
     last = r.t;
+    ui.update(
+      n,
+      i,
+      titles[n],
+      stops,
+      actor,
+      d.choice,
+      target,
+      visible,
+      sandbox,
+    );
     if (ride) {
       radio.hidden =
         declined ||
@@ -1483,6 +1800,11 @@ export function harbor(r: Run) {
     let text = sandbox
       ? "Free play • Esc to resume story"
       : (routes[n][i]?.[0] ?? "Free roam • story complete");
+    if (n === 13 && i === 2 && r.p.z < -700)
+      text = "E • reconnect the terminal";
+    if (n === 10 && s.mode !== "RUNNER") text += " • T to transform";
+    if (n === 14 && reunion && dist < 6) text = "Jo • E to go home together";
+    if (n === 1 && r.passenger && i > 1) text = "Jo driving • " + text;
     if (n === 1 && i === 5 && dist < 10 && r.car && Math.abs(r.car.v) < 5)
       text = "Parked • F to step out";
     if (n === 4 && i === 1) text += "  " + links + "/3";
@@ -1491,6 +1813,7 @@ export function harbor(r: Run) {
       text = decision(d.choice) + " E at the door to explore";
     else if (r.indoor && n > 0)
       text = "E at the door to leave • wardrobe on left";
+    if (r.indoor && room.isOpen()) text = "Walk downstairs • W to Copper Row";
     const ns =
         Math.abs(target.z - r.p.z) < 1 ? "" : target.z < r.p.z ? "N" : "S",
       ew = Math.abs(target.x - r.p.x) < 1 ? "" : target.x > r.p.x ? "E" : "W";
@@ -1506,6 +1829,7 @@ export function harbor(r: Run) {
     chapter.hidden = s.photo || !!s.mission || dom("interface").hidden;
     guide.hidden = !visible || chapter.hidden;
     if (visit.active) {
+      lastChapter = "";
       chapter.innerHTML =
         "<b>" +
         visit.status +
@@ -1513,10 +1837,11 @@ export function harbor(r: Run) {
       return;
     }
     if (errands.id >= 0 && !r.indoor) {
+      lastChapter = "";
       chapter.innerHTML = errands.text();
       return;
     }
-    chapter.innerHTML =
+    const chapterContent =
       "<b>" +
       String(n + 1).padStart(2, "0") +
       "　/　" +
@@ -1539,6 +1864,9 @@ export function harbor(r: Run) {
                 (r.indoor ? "　·　WASD move" : "　·　M transit")
               : "M　/　Explore") +
       "</small>";
+    if (chapterContent !== lastChapter) {
+      chapter.innerHTML = lastChapter = chapterContent;
+    }
     if (visible) {
       screen.copy(target);
       screen.y += 1.5;
@@ -1588,6 +1916,7 @@ export function harbor(r: Run) {
       if (!r.lockedUI) race.draw(Math.min(0.09, dt));
     },
     dispose() {
+      ui.destroy();
       tag.dispose();
       radio.remove();
       events.abort();

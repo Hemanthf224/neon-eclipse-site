@@ -703,14 +703,31 @@ export function player(r: Run) {
         v.y = jump ? 17 : 2;
         v.addScaledVector(r.forward, jump && r.t - perchedAt < 0.55 ? 29 : 9);
       }
+      if (r.tap("CapsLock")) r.runLock = !r.runLock;
+      const running = (shift || r.runLock) && !r.tired && (f !== 0 || a !== 0);
+      r.sprinting = running && (r.ground || r.wall) && !r.perch && !r.zip;
+      r.stamina = clamp(r.stamina + dt * (r.sprinting ? -0.087 : 0.149), 0, 1);
+      r.tired = r.stamina <= 0 || (r.tired && r.stamina < 0.24);
+      if (r.sprinting && r.t > r.stepAt) {
+        r.stepAt = r.t + (hero ? 0.18 : 0.24);
+        r.sound.play("step");
+      }
       if (!r.perch && !r.zip) {
         if (r.ground && !jump && !rope) {
-          const speed = hero ? 13 : shift ? 6 : 2.6;
+          const speed = hero
+            ? running
+              ? 18
+              : 13
+            : running
+              ? r.indoor
+                ? 5.25
+                : 8.1
+              : 2.6;
           const rail = hit?.collider.parent();
           const ride =
             rail?.isKinematic() && r.p.y > 110 ? rail.linvel() : zero;
-          v.x = damp(v.x, wish.x * speed + ride.x, 16, dt);
-          v.z = damp(v.z, wish.z * speed + ride.z, 16, dt);
+          v.x = damp(v.x, wish.x * speed + ride.x, running ? 22 : 16, dt);
+          v.z = damp(v.z, wish.z * speed + ride.z, running ? 22 : 16, dt);
         } else {
           // At speed steer by banking. Keep the radial impulse out of the
           // constraint solver and reserve full pumping for the lowest arc.
@@ -718,14 +735,16 @@ export function player(r: Run) {
             temp.subVectors(pivot, r.p).normalize();
             const acceleration = clamp(1 - v.length() / 100, 0.28, 1);
             const drive = wish.dot(temp);
-            v.addScaledVector(wish, dt * (14 + 7 * acceleration));
-            v.addScaledVector(
-              temp,
-              -Math.min(0, drive) * dt * (14 + 7 * acceleration),
-            );
+            v.addScaledVector(wish, dt * (14 + 9 * acceleration));
+            v.addScaledVector(temp, -drive * dt * (14 + 9 * acceleration));
           } else v.addScaledVector(wish, dt * (rope ? 22 : 12));
         }
-        const charging = hero && shift && space && (r.ground || r.charge > 0);
+        const charging =
+          hero &&
+          shift &&
+          space &&
+          (!running || r.charge > 0) &&
+          (r.ground || r.charge > 0);
         if (charging) {
           r.charge = Math.min(1, r.charge + dt * 0.8);
           v.x = v.z = 0;
@@ -744,7 +763,13 @@ export function player(r: Run) {
             const before = v.length();
             v.y = Math.max(v.y, 12);
             v.setLength(Math.max(before, 17));
-          } else v.y = hero ? 14.7 : 8.1;
+          } else {
+            v.y = hero ? 14.7 : 8.1;
+            if (r.sprinting && !r.indoor) {
+              v.addScaledVector(wish, hero ? 4.5 : 1.8);
+              v.y += 1.15;
+            }
+          }
           groundTime = -1;
           if (r.wall) {
             if (r.wallSide) {
@@ -842,7 +867,10 @@ export function player(r: Run) {
               dir.copy(r.forward).addScaledVector(temp, -temp.dot(r.forward));
               const pump =
                 clamp((85 - v.dot(r.forward)) / 22, 0, 1) * temp.y * temp.y;
-              v.addScaledVector(dir, dt * 20 * pump);
+              v.addScaledVector(
+                dir,
+                dt * (20 + 7 * clamp(1 - Math.abs(v.y) / 26, 0, 1)) * pump,
+              );
             }
             if (
               behind < -clamp(3.6 + v.length() * 0.084, 5, 9.7) &&
@@ -895,7 +923,12 @@ export function player(r: Run) {
               side && r.cast(r.p, dir.set(dx * side, 0, dz * side), 2.3, body);
             if (facing) {
               r.wall = true;
-              v.y = damp(v.y, 14, 20, dt);
+              v.y = damp(
+                v.y,
+                running ? 20 : Math.max(14, Math.min(24, v.y)),
+                15,
+                dt,
+              );
               v.x = dx * a * 8 + r.forward.x;
               v.z = dz * a * 8 + r.forward.z;
             } else if (
@@ -1002,7 +1035,8 @@ export function player(r: Run) {
       if (
         r.p.x < -980 ||
         r.p.x > 285 ||
-        Math.abs(r.p.z) > 654 ||
+        r.p.z > 654 ||
+        r.p.z < -774 ||
         r.p.y < -6 ||
         r.hp <= 0
       )

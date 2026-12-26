@@ -512,6 +512,16 @@ export function missions(r: Run) {
       g.w.rotation.z = 0.18 * Math.sin(steppedPose(r.t) * 6 + i);
       g.wrap.visible = d.stun > r.t;
       g.cone.visible = !g.wrap.visible;
+      const lensMat = g.cone.material as T.MeshBasicMaterial;
+      const windup = d.aggro && d.fire < 0.72;
+      lensMat.color.set(windup ? 0xff481f : d.aggro ? 0xffab31 : 0x79c3ca);
+      lensMat.opacity = windup
+        ? 0.36 + 0.18 * Math.sin(34 * r.t)
+        : d.aggro
+          ? 0.21
+          : 0.072;
+      const radius = windup ? 0.27 + Math.max(0, d.fire) : 1;
+      g.cone.scale.set(radius, 1, radius);
     }
     shots.forEach((o) => (o.g.visible = o.life > 0));
     bots.forEach((g, i) => {

@@ -18,7 +18,7 @@ import { lens } from "./PhotoMode";
 const ink = `
 uniform sampler2D normalsMap;
 uniform float flashPhase;
-uniform float velocity;uniform vec4 optics;uniform float scanMode;
+uniform float shaft;uniform float velocity;uniform vec4 optics;uniform float scanMode;
 uniform float clockStep;
 uniform float enabledInk;
 uniform float useLines;
@@ -84,7 +84,23 @@ void mainImage(const in vec4 inputColor,const in vec2 uv,out vec4 outputColor){
  float z=zEye(uv),radius=min(1.2,z*.045);
  float shade=0.;
  for(int i=0;i<6;i++){float a=float(i)*1.0472;float dz=z-zEye(uv+vec2(cos(a),sin(a))*delta*2.);shade+=smoothstep(.02,.09,dz)*(1.-smoothstep(radius,radius+.3,dz));}
- col*=1.-.052*shade;
+ col*=1.-.063*shade;
+ }
+ // Depth-limited four-tap scattering. The sky visibility test breaks the
+ // beam where a building interrupts it, and leaves nearby silhouettes clear.
+ if(shaft>0. && uv.y>.24){
+   float dist=zEye(uv);
+   if(dist>8.){
+     vec2 light=vec2(.69,1.13)-uv;
+     vec2 ray=light*.076;
+     vec2 u=uv+ray*(keyHash(gl_FragCoord.xy)-.5);
+     float scatter=0.;
+     for(int j=0;j<4;j++){
+       u+=ray;
+       scatter+=smoothstep(79.,236.,zEye(clamp(u,vec2(.002),vec2(.998))))*(1.-.2*float(j));
+     }
+     col+=vec3(1.,.74,.43)*scatter*.041*shaft*smoothstep(8.,72.,dist)*max(.0,1.-dot(light,light));
+   }
  }
  if(blur>.01){vec3 acc=vec3(0.);for(int i=0;i<12;i++){float a=float(i)*2.4;acc+=texture2D(inputBuffer,uv+vec2(cos(a),sin(a))*texelSize*blur*sqrt(float(i))*2.).rgb;}col=mix(col,acc/12.,.88);}
  vec2 pos=uv-.5;col*=optics.x*(1.-.39*dot(pos,pos));
@@ -102,6 +118,7 @@ class InkPass extends Effect {
         ["optics", new Uniform(new Float32Array([1, 9, 0, 0]))],
         ["scanMode", new Uniform(0)],
         ["flashPhase", new Uniform(0)],
+        ["shaft", new Uniform(0)],
         ["velocity", new Uniform(0)],
         ["clockStep", new Uniform(0)],
         ["enabledInk", new Uniform(1)],
@@ -126,7 +143,9 @@ class InkPass extends Effect {
         : 0,
     );
     const o = this.uniforms.get("optics")!.value;
-    o[3] = presets[s.preset].ssao ? 1 : 0;
+    o[3] = presets[s.preset].ssao && s.lightingStep >= 4 ? 1 : 0;
+    this.uniforms.get("shaft")!.value =
+      s.lightingStep >= 5 && s.weather === "GOLDEN_HOUR" ? 1 : 0;
     o[0] = s.photo ? lens.exposure : 1;
     o[1] = lens.focus;
     o[2] = s.photo ? lens.blur : 0;
@@ -158,6 +177,7 @@ export function PostProcessing() {
   const key = useGameStore((s) => s.preset),
     filters = useGameStore((s) => s.filters);
   const setDpr = useThree((s) => s.setDpr);
+  const step = useGameStore((s) => s.lightingStep);
   const config = presets[key];
   useEffect(() => {
     setDpr(Math.max(1, Math.min(config.dpr, window.devicePixelRatio)));
@@ -175,12 +195,16 @@ export function PostProcessing() {
       mergeMode="none"
     >
       <Bloom
-        luminanceThreshold={1.15}
+        luminanceThreshold={1.0}
         luminanceSmoothing={0.035}
-        intensity={filters ? 0.85 : 0}
+        intensity={filters && step >= 6 ? 1.26 : 0}
         mipmapBlur
       />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      {step >= 7 ? (
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      ) : (
+        <ToneMapping mode={ToneMappingMode.LINEAR} />
+      )}
       <Ink />
     </EffectComposer>
   );

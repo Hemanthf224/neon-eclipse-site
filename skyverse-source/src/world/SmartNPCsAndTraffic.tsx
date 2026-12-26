@@ -156,7 +156,27 @@ export function neighborhood(r: Run) {
     }
     walk(dt);
   }
+  const names = [
+    "June",
+    "Arin",
+    "Max",
+    "Leo",
+    "Imani",
+    "Cora",
+    "Mika",
+    "Alma",
+    "Eli",
+    "Theo",
+    "Dana",
+    "Ari",
+    "Danae",
+    "Bea",
+    "Toni",
+    "Rae",
+  ];
   function walk(dt: number) {
+    let closest = 33;
+    r.byName = "";
     const l = state().live;
     for (const a of people) {
       const { i, axis, lane, dir } = a;
@@ -164,7 +184,33 @@ export function neighborhood(r: Run) {
         z = axis ? lane : a.u;
       const d = (r.p.x - x) ** 2 + (r.p.z - z) ** 2;
       const crossing = (Math.round((a.u + dir * 9) / 40) * 40 - a.u) * dir;
+      // Each commuter stops at a regular bay on their block. Market vendors
+      // keep their own pitches, other pedestrians cross on the green.
+      const shift = (Math.floor((r.t + i * 2.21) / 38) + i) % 3;
+      const stopAt = shift === 0 ? 12 : shift === 1 ? 28 : 18;
+      const waiting =
+        Math.abs(a.u - 40 * Math.floor(a.u / 40) - stopAt) < 0.68 &&
+        (r.t + i * 5) % 11 < 6;
+      if (d < closest) {
+        closest = d;
+        r.byPos.copy(a.pos);
+        const routine =
+          i % 13 === 0 ? "Market" : ["Café", "Station", "Kiosk"][shift];
+        r.byName =
+          names[i % names.length] +
+          " · " +
+          (r.sprinting && d < 10
+            ? "Watch it!"
+            : l.swinging
+              ? "Look up!"
+              : state().weather === "CYBER_RAIN_NIGHT"
+                ? "Need a lift?"
+                : r.storyChapter === 8
+                  ? "Another outage?"
+                  : routine);
+      }
       const flee =
+        (d < 8 && r.sprinting && r.p.y < 3) ||
         (d < 42 &&
           r.car &&
           l.speed > 3 &&
@@ -178,6 +224,7 @@ export function neighborhood(r: Run) {
           a.mode = Behavior.FILM_AND_CHEER;
           a.lock = r.t + 1.65;
         } else if (i % 13 === 0) a.mode = Behavior.VENDOR_AMBIENT;
+        else if (waiting) a.mode = Behavior.IDLE_SOCIAL;
         else if (crossing > 6 && crossing < 7 && !green(axis, r.t))
           a.mode = Behavior.WAIT_CROSSWALK;
         else if (
@@ -195,11 +242,27 @@ export function neighborhood(r: Run) {
       }
       // Pass on the pavement without walking through the line of trees.
       const walkway = i >= 76 && Math.abs(x + 600) < 8;
-      const offset = walkway
-        ? a.side * (run ? 0.75 : 0.51 + 0.1 * (i % 3))
-        : run
-          ? a.side * 0.76
-          : 0;
+      // Curve the walking line past the open fronts of the workshop,
+      // classroom, clinic and council instead of clipping through the glass.
+      const bay =
+        !axis && a.side < 0
+          ? Math.abs(lane + 46) < 2
+            ? Math.abs(Math.abs(z) - 54)
+            : Math.abs(lane - 34) < 2
+              ? Math.abs(z - 15)
+              : Math.abs(lane - 154) < 2
+                ? Math.abs(z - 50)
+                : 100
+          : 100;
+      const offset =
+        bay < 9
+          ? (1 - T.MathUtils.smoothstep(bay, 4, 9)) *
+            (Math.round(lane / 40) * 40 - 3.91 - lane)
+          : walkway
+            ? a.side * (run ? 0.75 : 0.51 + 0.1 * (i % 3))
+            : run
+              ? a.side * 0.76
+              : 0;
       a.offset = damp(a.offset, offset, 8, dt);
       a.pos.set(x + (axis ? 0 : a.offset), 0, z + (axis ? a.offset : 0));
       a.yaw =

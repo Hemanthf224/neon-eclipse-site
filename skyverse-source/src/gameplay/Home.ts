@@ -32,8 +32,23 @@ export function home(r: Run) {
     trim = 0x392532,
     cream = 0xffd798;
   box(oak, 0, -0.12, 0, 14, 0.24, 14, true);
+  const grain = document.createElement("canvas");
+  grain.width = 192;
+  grain.height = 1024;
+  const g = grain.getContext("2d")!;
+  g.fillStyle = "#f3e3d6";
+  g.fillRect(0, 0, 192, 1024);
+  for (let i = 0; i < 3800; i++) {
+    g.fillStyle = i % 3 ? "#72391819" : "#fffbe83e";
+    g.fillRect((i * 139) % 192, (i * 731) % 1024, 1, 4 + (i % 109));
+  }
+  const wood = new T.CanvasTexture(grain);
+  wood.colorSpace = T.SRGBColorSpace;
   for (let i = -11; i < 12; i++)
-    box(i % 2 ? 0xa46542 : 0xb97c55, i * 0.6, 0.008, 0, 0.587, 0.016, 14);
+    (
+      box(i % 2 ? 0xa46542 : 0xb97c55, i * 0.6, 0.008, 0, 0.587, 0.016, 14)
+        .material as T.MeshStandardMaterial
+    ).map = wood;
   box(0xc0634e, 0, 0.028, 1, 6, 0.026, 5);
   box(0x134053, 0, 0.045, 1, 5.74, 0.018, 4.71);
   for (let i = -2; i <= 2; i++)
@@ -44,15 +59,85 @@ export function home(r: Run) {
   }
   box(0x925943, 0, 2.5, 7, 14, 5, 0.1, true);
   box(0xffedde, 0, 5, 0, 14, 0.1, 14, true);
-  box(0xecc69b, 0, 0.35, -7, 14, 0.7, 0.2, true);
-  box(0xecc69b, 0, 4.72, -7, 14, 0.56, 0.2, true);
-  for (let x = -6; x <= 6; x += 2) box(trim, x, 2.6, -6.97, 0.1, 4, 0.14);
-  for (let y = 1; y < 5; y += 1.65) box(trim, 0, y, -6.9, 14, 0.09, 0.1);
-  bounds.push(fixed(r, 0, 117.4, 13, 14, 5, 0.06));
-  box(0x854632, 0, 2.5, -6.66, 3.18, 5, 0.55);
-  box(trim, 0, 1.68, -6.33, 2.42, 3.36, 0.18);
-  box(0x16545a, 0, 1.63, -6.21, 2.19, 3.23, 0.11);
-  box(0xffbd58, 0.82, 1.4, -6.05, 0.15, 0.18, 0.19);
+  // Real doorway and one flight. Treads sit on one continuous ramp so that
+  // the capsule and camera never bounce on individual risers.
+  const hinge = group(room, -1.16, 0, -6.72),
+    lock = fixed(r, 0, 116.6, 13.28, 2.34, 3.2, 0.16);
+  let opened = false;
+  const oakPanel = new T.MeshStandardMaterial({
+    color: 0x145350,
+    roughness: 0.45,
+  });
+  const brass = new T.MeshStandardMaterial({
+    color: 0xe6a455,
+    metalness: 0.67,
+    roughness: 0.29,
+  });
+  part(hinge, oakPanel, 1.16, 1.61, 0, 2.32, 3.22, 0.13);
+  for (const x of [0.59, 1.72])
+    for (const y of [0.84, 2.37]) {
+      part(hinge, brass, x, y, 0.078, 0.91, 1.28, 0.032);
+      part(hinge, oakPanel, x, y, 0.1, 0.85, 1.22, 0.04);
+    }
+  part(
+    hinge,
+    brass,
+    2.07,
+    1.42,
+    0.18,
+    0.19,
+    0.19,
+    0.17,
+    new T.SphereGeometry(0.6, 16, 10),
+  );
+  box(trim, 0, 3.3, -6.74, 2.7, 0.16, 0.39);
+  box(0xb98967, 0, 4.2, -6.87, 3.2, 1.6, 0.3, true);
+  for (const side of [-1, 1]) {
+    box(0xecc69b, side * 4.25, 0.45, -7, 5.5, 0.9, 0.19);
+    box(0xecc69b, side * 4.25, 4.6, -7, 5.5, 0.8, 0.19);
+    bounds.push(fixed(r, side * 4.09, 117.5, 13, 5.82, 5, 0.18));
+    for (let x = 1.3; x < 7; x += 1.38)
+      box(trim, side * x, 2.55, -6.95, 0.11, 3.4, 0.17);
+    for (const y of [1, 2.13, 3.8])
+      box(trim, side * 4.25, y, -6.91, 5.5, 0.08, 0.15);
+    box(trim, side * 1.28, 1.65, -6.74, 0.22, 3.3, 0.4);
+    box(0x976c58, side * 1.48, 2.46, -6.9, 0.26, 4.92, 0.35);
+    box(0xbca98c, side * 1.66, 0, -12, 0.12, 9.8, 10, true);
+    for (let j = 0; j < 12; j++) {
+      const y = -Math.max(0, Math.min(14, j * 2 - 3)) * 0.18;
+      box(0x264847, side * 1.56, y - 0.51, -7.4 - j * 0.8, 0.1, 3.7, 0.79);
+    }
+    for (let j = 0; j < 15; j++)
+      box(trim, side * 1.41, 0.51 - j * 0.18, -8.6 - j * 0.4, 0.052, 1, 0.052);
+    box(0xb36d38, side * 1.41, 1 - 1.26, -11.4, 0.105, 0.1, 6.25).rotation.x =
+      -Math.atan(0.45);
+  }
+  box(oak, 0, -0.11, -7.8, 3.24, 0.22, 1.6, true);
+  for (let j = 1; j <= 14; j++) {
+    box(0x795444, 0, -0.18 * j - 0.1, -8.4 - 0.4 * j, 3.16, 0.2, 0.4);
+    box(0xd8a05c, 0, -0.18 * j, -8.21 - 0.4 * j, 3.17, 0.035, 0.032);
+  }
+  bounds.push(
+    fixed(r, 0, 115 - 1.26 - 0.14, 8.6, 3.2, 0.22, 6.24, -Math.atan(0.45)),
+  );
+  box(0x674038, 0, -2.64, -15.6, 3.24, 0.24, 2.8, true);
+  box(0x274148, 0, 1.03, -17, 3.25, 7.73, 0.19, true);
+  box(trim, 0, 4.84, -12, 3.25, 0.16, 10, true);
+  box(0x704938, 0, -0.93, -16.84, 2.3, 3.18, 0.12);
+  for (let i = -1; i <= 1; i++)
+    box(0xd3c497, i * 0.59, -0.55, -16.76, 0.51, 1.52, 0.04);
+  for (const z of [-8, -14]) {
+    part(
+      room,
+      basic(0xffd997, 2),
+      0,
+      (z === -8 ? 2.9 : 0.88) + 0.18,
+      z,
+      0.68,
+      0.08,
+      0.65,
+    );
+  }
   function sign(text: string, x: number, y: number, z: number, w: number) {
     part(
       room,
@@ -66,6 +151,7 @@ export function home(r: Run) {
       new T.PlaneGeometry(),
     );
   }
+  sign("LOBBY    /    EXIT", 0, 1, -16.72, 2.2);
   sign("COPPER ROW   /   7B", 0, 3.81, -6.31, 2.85);
   box(trim, -5, 0.35, 3.1, 3.25, 0.7, 5.4, true);
   box(cream, -5, 0.8, 3.1, 3.1, 0.32, 5.25);
@@ -176,8 +262,26 @@ export function home(r: Run) {
       new T.CylinderGeometry(0.5, 1, 1, 16),
     );
   }
-  return (on: boolean) => {
-    room.visible = on;
-    for (const c of bounds) c.setEnabled(on);
-  };
+  return Object.assign(
+    (on: boolean) => {
+      opened = false;
+      hinge.rotation.y = 0;
+      lock.setEnabled(on);
+      room.visible = on;
+      for (const c of bounds) c.setEnabled(on);
+    },
+    {
+      isOpen() {
+        return opened;
+      },
+      open() {
+        opened = true;
+        lock.setEnabled(false);
+      },
+      tick(dt: number) {
+        if (opened)
+          hinge.rotation.y = T.MathUtils.damp(hinge.rotation.y, 1.55, 7, dt);
+      },
+    },
+  );
 }

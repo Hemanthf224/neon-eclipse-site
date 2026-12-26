@@ -20,9 +20,10 @@ function afterDark() {
   return w === "CLEAR_NIGHT_NEON" || w === "CYBER_RAIN_NIGHT" ? 1 : 0;
 }
 export function masonry() {
-  const night = { value: 0 };
+  const night = { value: 0 },
+    relief = { value: 7 };
   const mat = new T.ShaderMaterial({
-    uniforms: { elevation: { value: windows() }, night },
+    uniforms: { relief, elevation: { value: windows() }, night },
     vertexShader: `
     varying vec2 bay;
     varying vec3 sight, tint;
@@ -41,7 +42,7 @@ export function masonry() {
     }`,
     fragmentShader: `
     uniform sampler2D elevation;
-    uniform float night;
+    uniform float relief,night;
     varying vec2 bay;
     varying vec3 sight,tint;
     varying float address,exposure;
@@ -67,7 +68,26 @@ export function masonry() {
       vec3 brickTint=mix(tint/vec3(.225,.073,.044),tint/vec3(.43,.35,.27),stone);
       vec3 rgb=tex*mix(vec3(1.),clamp(brickTint,vec3(.47),vec3(1.4)),.58*(1.-pane));
       float courtyard=.63+.37*smoothstep(.0,5.,bay.y);
-      float edge=1.-.35*smoothstep(.40,.50,a.x);
+      float edge=1.-.12*smoothstep(.426,.50,a.x);
+      if(relief>=1.&&length(sight)<52.){
+        // Recover small-scale relief from the photographic masonry, filtering
+        // the sample taps with the original derivatives at window boundaries.
+        vec2 pixel=1./vec2(textureSize(elevation,0));
+        float h=dot(tex,vec3(.21,.71,.08));
+        vec2 slope=h-vec2(dot(textureGrad(elevation,coord+vec2(pixel.x,0.),dx,dy).rgb,vec3(.21,.71,.08)),
+                           dot(textureGrad(elevation,coord+vec2(0.,pixel.y),dx,dy).rgb,vec3(.21,.71,.08)));
+        vec3 n=normalize(vec3(slope*3.,1.));
+        float daylight=dot(n,normalize(vec3(.59,.73,.28)));
+        rgb*=1.+(daylight-.285)*.64*(1.-pane)*(1.-smoothstep(30.,52.,length(sight)));
+      }
+      float lintel=smoothstep(.67,.81,f.y)*mask.x;
+      float jamb=smoothstep(.14,.21,a.x)*mask.y;
+      rgb*=1.-.47*pane*max(lintel,jamb);
+      // Necking, drip stains, blinds and curtains vary independently by address.
+      float soot=.42+.58*hash(vec2(id.x,address));
+      rgb*=1.-.23*soot*(1.-smoothstep(.06,.193,f.y))*mask.x;
+      float slats=.5+.5*cos(f.y*94.);
+      rgb+=pane*step(.78,seed)*step(.63,f.y)*slats*.042*(1.-smoothstep(15.,36.,length(sight)));
       rgb*=exposure*courtyard*edge*(1.-night*.82);
       // The opposite facade drifts across the glass as the view angle changes.
       vec2 reflection=vec2(.11,.32)+fract(vec2(-ray.x,ray.y)*.31+id*.2+f*.094)*vec2(.36,.59);
@@ -82,6 +102,7 @@ export function masonry() {
     }`,
   });
   mat.onBeforeRender = () => {
+    relief.value = state().lightingStep;
     night.value = afterDark();
   };
   return mat;

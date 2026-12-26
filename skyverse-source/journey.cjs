@@ -94,6 +94,7 @@ const { chromium } = require("playwright-core");
     await move("a", 1350);
     await move("w", 630);
     await hit("e");
+    await move("w",2300);await view("stairs");await move("w",4200);
     await view("street");
     await go();
     await ee();

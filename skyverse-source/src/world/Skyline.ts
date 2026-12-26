@@ -372,7 +372,7 @@ export function skyline(r: Run) {
     // A staggered skyline backing the northern flight corridor.
     for (let i = 0; i < 39; i++) {
       const x = -431 + i * 20,
-        z = -709 - (i % 3) * 24,
+        z = -835 - (i % 3) * 24,
         h = 125 + ((i * 101) % 174);
       ribs.put(x, h * 0.5, z, 17, h, 22, tones[i % 4]);
       ribs.put(x + 3, h + 10, z, 7, 28, 7, tones[(i + 1) % 4]);

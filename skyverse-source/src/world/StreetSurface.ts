@@ -15,9 +15,11 @@ function aggregate() {
   return asphalt;
 }
 // World metres, shared by the dry street grid. Keep the original asphalt normal map.
+export const roadLayer = { value: 7 };
 export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
   shader,
 ) => {
+  shader.uniforms.roadLayer = roadLayer;
   shader.uniforms.tarMap = { value: aggregate() };
   shader.uniforms.patinaMap = { value: concrete() };
   shader.vertexShader =
@@ -29,10 +31,12 @@ export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
   shader.fragmentShader = shader.fragmentShader.replace(
     "#include <roughnessmap_fragment>",
     `#include <roughnessmap_fragment>
-    roughnessFactor=clamp(.81+.24*(chips-.5)-traffic*.19-junction*runoff*.25,.36,.94);`,
+    if(roadLayer>=2.){
+    roughnessFactor=mix(clamp(.86+.26*(chips-.5)-traffic*.22-junction*runoff*.3,.29,.97),.095,water);
+    }`,
   );
   shader.fragmentShader =
-    "varying vec2 street;uniform sampler2D patinaMap,tarMap;\n" +
+    "varying vec2 street;uniform float roadLayer;uniform sampler2D patinaMap,tarMap;\n" +
     shader.fragmentShader.replace(
       "#include <map_fragment>",
       `
@@ -81,6 +85,18 @@ export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
     float split=abs(lane.x-2.7+.4*sin(z*.31)+.08*sin(z*2.1)+.21*(patina.r-.5)+.046*chips);
     wear*=1.-.56*closeUp*(1.-smoothstep(.002,.023,split))*smoothstep(.37,.53,patina.r);
     base=mix(base,vec3(.084,.077,.065)*(1.-grooves),r*closeUp);
+    float water=0.;
+    if(roadLayer>=2.){
+      // Shallow depressions collect water at curb edges and in wheel ruts.
+      float grade=patina.g*.54+chips*.16+binder.r*.30+sin(street.y*.49+patina.b*3.)*.051;
+      water=(1.-smoothstep(.156,.217,grade))*junction*max(runoff,.73*traffic);
+      base=mix(base,base*.43+vec3(.013,.017,.024),water);
+      float fresnel=pow(1.-clamp(cameraPosition.y/max(.05,length(cameraPosition.xz-street)),0.,1.),4.);
+      base+=water*fresnel*vec3(.048,.077,.103);
+    }
+    // Recessed service covers and a narrow highlight on the steel rim.
+    base+=vec3(.092,.084,.065)*closeUp*(1.-smoothstep(.001,.015,abs(lid-.325)));
+    base*=1.-.39*closeUp*(1.-smoothstep(.004,.033,abs(lid-.353)));
     diffuseColor.rgb=base*wear;
   `,
     );

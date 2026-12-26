@@ -247,8 +247,8 @@ export function runnerSkin(r: Run, parent: T.Group) {
  }else if(piece.w<3.5){
  dark=.86;accent=step(.86,x)*step(.27,t)*step(t,.6);
  lit=step(.967,x)*step(.3,t)*step(t,.5);
- float visor=abs(t-.558+.12*x);
- lit+=(1.-smoothstep(.032,.046,visor))*step(piece.y,-.24);
+ float arc=abs(fract(4.*t+.26*x*x)-.5);
+ lit+=.21*(1.-smoothstep(.012,.035,arc));
  }else dark=1.;
  float seam=(1.-smoothstep(.008,.023,abs(x-.75)))*step(piece.w,.5);
  vec3 panelColor=mix(weave,vec3(.012,.018,.04),dark*.92);
@@ -363,8 +363,9 @@ export function runnerSkin(r: Run, parent: T.Group) {
       ink.value =
         mode === "CINEMATIC_REALISM" ? 0 : mode === "HYBRID_2099" ? 0.2 : 0.87;
       shell.visible = ink.value > 0;
-      crest.visible = breast.visible = id === 4;
-      emblem.visible = id !== 4;
+      crest.visible = breast.visible = id === 4 || id === 0;
+      thread.color.copy(trim).multiplyScalar(1.65);
+      emblem.visible = !crest.visible;
       for (const bar of emblem.children)
         ((bar as T.Mesh).material as T.MeshBasicMaterial).color
           .copy(trim)

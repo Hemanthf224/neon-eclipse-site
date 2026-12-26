@@ -1,5 +1,6 @@
 import { useGameStore } from "../store/gameStore";
 export const cues = [
+  "step",
   "thwip",
   "tension",
   "hydrant",
@@ -27,6 +28,7 @@ class Synth {
   buses: Record<Bus, GainNode>;
   noise: AudioBuffer;
   timer: number;
+  private radio = false;
   private cursor = 0;
   private tick = 0;
   private wind: GainNode;
@@ -58,6 +60,22 @@ class Synth {
       b.gain.value = 0;
       b.connect(this.master);
     }
+    // Decode once. The existing generated score still works on browsers without Opus.
+    fetch(new URL("./rooftops.webm", import.meta.url))
+      .then((res) => res.arrayBuffer())
+      .then((bytes) => c.decodeAudioData(bytes))
+      .then((buffer) => {
+        if (c.state === "closed") return;
+        const source = c.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.buses.music);
+        source.start();
+        this.radio = true;
+      })
+      .catch(() => {
+        this.radio = false;
+      });
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -155,6 +173,10 @@ class Synth {
   play(cue: Cue, position?: readonly [number, number, number]) {
     const t = this.ctx.currentTime;
     switch (cue) {
+      case "step":
+        this.hiss(420, 126, 0.073, 0.12);
+        this.tone(115, 49, 0.084, 0.081, "sine");
+        break;
       case "tension":
         this.tone(235, 98, 0.44, 0.08, "triangle");
         this.hiss(890, 310, 0.26, 0.12);
@@ -266,16 +288,26 @@ class Synth {
     this.hover.gain.setTargetAtTime(l.hover ? 0.082 : 0, t, 0.06);
     const intense = l.boosting || l.combat || (l.swinging && speed > 0.42);
     this.buses.music.gain.setTargetAtTime(
-      s.music && l.scorePlaying ? l.volume : 0,
+      s.music && !s.photo
+        ? l.volume *
+            (this.radio
+              ? l.scorePlaying
+                ? 0.81
+                : 0.51
+              : l.scorePlaying
+                ? 1
+                : 0)
+        : 0,
       t,
       0.1,
     );
     this.buses.beat.gain.setTargetAtTime(
-      s.music && l.scorePlaying ? l.volume : 0,
+      s.music && !this.radio && l.scorePlaying ? l.volume : 0,
       t,
       0.13,
     );
-    if (!s.music || !l.scorePlaying || c.state !== "running") return;
+    if (this.radio || !s.music || !l.scorePlaying || c.state !== "running")
+      return;
     if (this.cursor < t) this.cursor = t + 0.01;
     while (this.cursor < t + 0.11) {
       const k = this.tick++ % 16,

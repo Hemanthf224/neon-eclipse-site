@@ -322,6 +322,26 @@ export function vehicles(r: Run) {
     create("COUPE", -595.85, z - 4, 0).root.userData.sport = true;
     create("COUPE", -595.85, z + 3, 0);
   }
+  // Keep the garage exit, clinic cart and street crossings unobstructed.
+  for (const [x, z] of [
+    [-44.04, 63],
+    [-35.94, 48],
+    [-44.07, 27],
+    [-35.91, 16],
+    [-44.08, -14],
+    [-35.94, -27],
+    [4.11, -18],
+    [-4.05, -97],
+    [4.1, -703],
+    [-4.09, -733],
+  ]) {
+    create(
+      "COUPE",
+      x,
+      z,
+      x < -42 || x === -4.05 ? Math.PI : 0,
+    ).root.userData.sport = z === 27 || z === -97;
+  }
   const suspensionRigs = new Map<
     Car,
     ReturnType<typeof world.createVehicleController>
@@ -605,8 +625,11 @@ export function vehicles(r: Run) {
         const brake = k("KeyS");
         if (!brake || k("KeyW")) reverseEngaged = false;
         else if (r.tap("KeyS") && Math.abs(c.v) < 0.7) reverseEngaged = true;
-        const throttle = Number(k("KeyW")) - Number(brake),
-          turn = Number(k("KeyD")) - Number(k("KeyA"));
+        const guided = r.passenger && r.campusDrive && c === r.cars[5];
+        const throttle = Number(guided || k("KeyW")) - Number(brake),
+          turn = guided
+            ? clamp(-(p.x + 40) * 0.12 - c.yaw * 1.7, -0.4, 0.4)
+            : Number(k("KeyD")) - Number(k("KeyA"));
         c.steer = damp(c.steer, turn, 9, dt);
         const boost =
           (k("ShiftLeft") || k("ShiftRight")) && l.boost > 0 && throttle > 0;
@@ -685,7 +708,7 @@ export function vehicles(r: Run) {
       v.z = fwd.z * c.v + right.z * c.side;
       c.body.setRotation(q.setFromAxisAngle(yAxis, -c.yaw), false);
       c.body.setLinvel(v, driving || abs > 0.2);
-      if (Math.abs(p.z) > 651 || p.x < -981 || p.x > 284 || p.y < -5) {
+      if (p.z > 651 || p.z < -771 || p.x < -981 || p.x > 284 || p.y < -5) {
         c.body.setTranslation(temp.set(200, 2, 167), true);
         c.body.setLinvel(zero, true);
         c.yaw = 0;
@@ -697,6 +720,15 @@ export function vehicles(r: Run) {
       const playing = c === r.car,
         root = c.root;
       root.position.copy(c.body.translation());
+      // A sleeping chassis sits on the support box. The art origin is at the
+      // axle rig, so floor contact must include the radius of the tyres.
+      if (
+        c.kind !== "BIKE" &&
+        root.position.y > 0.14 &&
+        root.position.x > -776 &&
+        root.position.x < 212
+      )
+        root.position.y = Math.max(0.72, root.position.y);
       root.userData.travel =
         (root.userData.travel || 0) +
         c.v * Math.min(0.06, r.t - (root.userData.tick || r.t));
@@ -898,13 +930,17 @@ export function cameraRig(r: Run) {
         look.x += Math.cos(heading) * lead;
         look.z += Math.sin(heading) * lead;
       }
-      look.y += loft + 0.49 + r.shake * Math.sin(r.t * 69);
+      look.y +=
+        loft +
+        (r.indoor && r.p.z < 14 ? -1.18 : 0.49) +
+        r.shake * Math.sin(r.t * 69);
     }
     c.lookAt(look);
     if (!s.photo && !r.reduced) c.rotateZ(bank);
     c.fov = damp(
       c.fov,
       (s.photo ? lens.fov : driving ? 66 : hero ? 66 : 57) +
+        (!r.reduced && !s.photo && !driving && r.sprinting ? 6 : 0) +
         (!s.photo
           ? Math.min(r.reduced ? 5 : 14, speed * (air ? 0.244 : 0.3)) +
             (hero ? 3 * Math.max(0, 1 - (r.t - r.releasedAt) * 3) : 0)

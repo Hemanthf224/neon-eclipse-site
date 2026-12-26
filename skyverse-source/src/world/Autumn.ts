@@ -123,7 +123,7 @@ export function autumn(r: Run) {
     // Stream both directions of the grid. Keep intersections and transit uncluttered.
     const minX = Math.max(-18, Math.floor((cx - 186) / 40)),
       maxX = Math.min(5, Math.ceil((cx + 186) / 40));
-    const minZ = Math.max(-16, Math.floor((cz - 186) / 40)),
+    const minZ = Math.max(-19, Math.floor((cz - 186) / 40)),
       maxZ = Math.min(16, Math.ceil((cz + 186) / 40));
     for (let i = minX; i <= maxX; i++)
       for (let j = minZ; j <= maxZ; j++) {

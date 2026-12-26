@@ -64,7 +64,22 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
           m.metalness = 0.31;
           m.envMapIntensity = 1.33;
         }
-        if (m.name === "LED_Red") m.emissive.setRGB(0.87, 0.015, 0.008);
+        if (m.name === "LED_Red") m.emissive.setRGB(1.4, 0.027, 0.012);
+        if (m.name === "Glass") {
+          m.onBeforeCompile = (
+            shader: T.WebGLProgramParametersWithUniforms,
+          ) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <opaque_fragment>",
+              `
+            vec3 ray=reflect(-normalize(vViewPosition),normal);
+            float band=smoothstep(.0,.07,ray.y+.33);
+            float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+            outgoingLight+=(.14+.64*edge)*band*vec3(.17,.245,.31);
+            #include <opaque_fragment>`,
+            );
+          };
+        }
         if (m.name === "Tyre" || m.name === "Tread_Sport") {
           m.roughness = 0.89;
           m.metalness = 0.01;
@@ -98,12 +113,19 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
           const model = g.scene.clone();
           model.visible = false;
           if (!bike) {
+            const rear = new T.MeshStandardMaterial({
+              color: 0x991606,
+              emissive: new T.Color(1.4, 0.018, 0.005),
+            });
+            model.userData.tail = rear;
             const paints = [
               0x143755, 0x811a1b, 0x213937, 0x191c25, 0xc3c6ca, 0xe0d8bc,
               0x493642, 0x486074, 0x515656,
             ];
             const finish = paints[cars.indexOf(c) % paints.length];
             model.traverse((o) => {
+              if (o instanceof T.Mesh && o.material.name === "LED_Red")
+                o.material = rear;
               if (
                 o instanceof T.Mesh &&
                 /Paint_(Steel_Blue|Lava)/.test(o.material.name)
@@ -139,6 +161,14 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
           c.root.visible &&
           c.root.position.distanceToSquared(camera.position) <
             (c.kind === "HAULER" ? 135 : model.visible ? 46 : 42) ** 2;
+        if (!model.visible) continue;
+        if (model.userData.tail) {
+          const stopping =
+            Math.abs(c.v) < 0.45 ||
+            Math.abs(c.v) + 0.041 < (model.userData.lastSpeed ?? 0);
+          model.userData.lastSpeed = Math.abs(c.v);
+          model.userData.tail.emissiveIntensity = stopping ? 4.7 : 0.74;
+        }
         model.rotation.set(0, Math.PI, c.root.children[0].rotation.z);
         for (const wheel of model.userData.axles) {
           wheel.rotation.order = "YXZ";

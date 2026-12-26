@@ -103,7 +103,7 @@ const { chromium } = require("playwright-core");
     await view("morning");
     await p.locator("#origin.studio").waitFor({ timeout: 18000 });
     await view("studio");
-    await p.locator("#origin button").click({ timeout: 3500 });
+    await p.locator("#origin > button").click({ timeout: 3500 });
     await p.waitForFunction(() =>
       document.querySelector("#chapter")?.textContent.includes("Wardrobe"),
     );
@@ -119,15 +119,18 @@ const { chromium } = require("playwright-core");
     await move("a", 1350);
     await move("w", 630);
     await hit("e");
+    await move("w", 2300);
+    await view("stairs");
+    await move("w", 4200);
     await wait(1250);
     await view("plaza");
-    assert.match(await p.locator("#chapter").textContent(), /Nira/);
+    assert.match(await p.locator("#chapter").textContent(), /Mum/);
     await down("ArrowRight");
     await sample("Plaza pan", 3500);
     await up("ArrowRight");
     await p.reload();
     await p.waitForFunction(
-      () => document.querySelector("#chapter")?.textContent.includes("Nira"),
+      () => document.querySelector("#chapter")?.textContent.includes("Mum"),
       null,
       { timeout: 85000 },
     );

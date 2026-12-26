@@ -22,7 +22,7 @@ export function origin(r: Run, renderView: (dt: number) => void) {
  <div class="storytext" aria-live="polite"><small>ACT I &nbsp; / &nbsp; ISHAN VALE</small>
  <h1>A BITE AND<br/>A <em>BURDEN</em></h1>
  <p>As a kid, I drew silver lines between rooftops. Echo-Kite caught a falling tram on one of them. That was twelve years ago.</p></div>
- <button type="button">Begin story &nbsp; ↵</button>`;
+ <button type="button">New Story &nbsp; ↵</button><nav class="more"><button data-mode="story">Continue</button><button data-mode="free">Free Play</button><button data-mode="ride">Ride Westbank</button></nav>`;
   document.querySelector("main")!.append(plate);
   const ac = new AbortController();
   let elapsed = 0,
@@ -42,6 +42,17 @@ export function origin(r: Run, renderView: (dt: number) => void) {
     r.press.clear();
   }
   plate.querySelector("button")!.addEventListener("click", close);
+  plate.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (b.dataset.mode === "story") {
+          close();
+          return;
+        }
+        location.hash = b.dataset.mode!;
+        location.reload();
+      }),
+  );
   window.addEventListener(
     "keydown",
     (e) => {

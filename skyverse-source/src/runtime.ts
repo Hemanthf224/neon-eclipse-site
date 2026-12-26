@@ -221,6 +221,16 @@ export class Run {
   paused = false;
   tetherMoving = false;
   campusDrive = false;
+  passenger = false;
+  stamina = 1;
+  sprinting = false;
+  runLock = false;
+  tired = false;
+  stepAt = 0;
+  byName = "";
+  byPos = new V();
+  storyTarget: T.Vector3 | null = null;
+  storyChapter = 0;
   ownsCoupe = false;
   ropeSpan = 0;
   reduced = false;
