@@ -8,12 +8,13 @@ const { chromium } = require("playwright-core");
   try {
     const p = await b.newPage({ viewport: { width: 1120, height: 660 } });
     let errors = 0;
+    p.on("response",res=>{if(res.status()>=400)console.log("HTTP",res.status(),res.url())});
     p.on("pageerror", (e) => {
       if (++errors < 6) console.log("ERROR", e.message.slice(-420));
     });
     p.on("console", (m) => {
       if (m.type() === "error" && ++errors < 6)
-        console.log("ERROR", m.text().slice(-420));
+        console.log("ERROR",m.location().url.slice(-130), m.text().slice(-420));
     });
     const wait = (t) => p.waitForTimeout(t),
       press = (k) => p.keyboard.press(k),
