@@ -87,7 +87,9 @@ const fresh = () => ({
 });
 function restore() {
   try {
-    const d = JSON.parse(localStorage.getItem(key) || "null");
+    const raw = localStorage.getItem(key);
+    if (!raw) return fresh();
+    const d = JSON.parse(raw);
     if (d && d.version === 1) {
       d.jobs ??= 0;
       d.job ??= -1;

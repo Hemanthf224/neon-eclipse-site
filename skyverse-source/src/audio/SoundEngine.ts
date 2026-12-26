@@ -60,8 +60,8 @@ class Synth {
       b.gain.value = 0;
       b.connect(this.master);
     }
-    // Decode once. The existing generated score still works on browsers without Opus.
-    fetch(new URL("./rooftops.webm", import.meta.url))
+    // Decode once. The existing generated score still works on browsers without MP3 support.
+    fetch(new URL("./sunflower.mp3", import.meta.url))
       .then((res) => res.arrayBuffer())
       .then((bytes) => c.decodeAudioData(bytes))
       .then((buffer) => {

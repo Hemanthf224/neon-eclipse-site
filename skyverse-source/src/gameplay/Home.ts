@@ -197,7 +197,7 @@ export function home(r: Run) {
   }
   ctx.fillStyle = "#d3e5ef";
   ctx.font = "28px monospace";
-  ctx.fillText("VOICE NOTE    /    00:04", 59, 482);
+  ctx.fillText("TRAM ARCHIVE    /    00:04", 59, 482);
   const map = new T.CanvasTexture(display);
   map.colorSpace = T.SRGBColorSpace;
   part(

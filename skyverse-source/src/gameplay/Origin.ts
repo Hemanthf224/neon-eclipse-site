@@ -21,8 +21,8 @@ export function origin(r: Run, renderView: (dt: number) => void) {
  <div class="where">WESTBANK &nbsp; / &nbsp; 07:08</div>
  <div class="storytext" aria-live="polite"><small>ACT I &nbsp; / &nbsp; ISHAN VALE</small>
  <h1>A BITE AND<br/>A <em>BURDEN</em></h1>
- <p>As a kid, I drew silver lines between rooftops. Echo-Kite caught a falling tram on one of them. That was twelve years ago.</p></div>
- <button type="button">New Story &nbsp; ↵</button><nav class="more"><button data-mode="story">Continue</button><button data-mode="free">Free Play</button><button data-mode="ride">Ride Westbank</button></nav>`;
+ <p>Every morning I watch the cars head downtown. Twelve years ago, a tram vanished on this street. Today, Amara sent me a recording of its bell.</p></div>
+ <button type="button">Start story &amp; music &nbsp; ↵</button><nav class="more"><button data-mode="story">Continue</button><button data-mode="free">Free Play</button><button data-mode="ride">Ride Westbank</button></nav>`;
   document.querySelector("main")!.append(plate);
   const ac = new AbortController();
   let elapsed = 0,
@@ -88,12 +88,12 @@ export function origin(r: Run, renderView: (dt: number) => void) {
         plate.querySelector("h1")!.innerHTML =
           "FOUR SECONDS<br/><em>EARLY</em>";
         plate.querySelector("p")!.textContent =
-          "“Ishan, that tag you drew last night? It just turned up on the tunnel camera. Put your headphones on.”";
+          "“Ish, play the file on your laptop. Four seconds in, someone calls your name. I think it’s your mum.”";
       }
       const t = r.reduced ? 0 : studio ? elapsed - 5 : elapsed;
       if (studio) {
-        eye.position.set(3.56 + t * 0.13, 117.43, 19.38 - t * 0.1);
-        eye.lookAt(2.91, 116.94, 15.56);
+        eye.position.set(2.6 + t * 0.21, 117.35, 18.82 - t * 0.31);
+        eye.lookAt(4, 117, 15.2);
         eye.fov = 48;
       } else {
         eye.position.set(-601.35 + t * 0.26, 3.95 - t * 0.44, 114 - t * 1.75);
