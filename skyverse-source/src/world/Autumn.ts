@@ -36,8 +36,8 @@ export function autumn(r: Run) {
       c.ellipse(
         x + Math.cos(h) * m,
         y + Math.sin(h) * m,
-        3 + rand() * 5,
-        2 + rand() * 2,
+        2 + rand() * 4,
+        1 + rand() * 2,
         h,
         0,
         pi * 2,
@@ -53,11 +53,51 @@ export function autumn(r: Run) {
     new T.PlaneGeometry(),
     new T.MeshBasicMaterial({ map, alphaTest: 0.43, side: T.DoubleSide }),
   );
-  const kerb = new Batch(r.scene, 9500);
+  const kerb = new Batch(r.scene, 9500, undefined, new T.MeshLambertMaterial());
+  kerb.mesh.receiveShadow = true;
+  // Only the light-facing silhouette needs to enter the depth pass.
+  const shade = new Batch(
+    r.scene,
+    220,
+    new T.PlaneGeometry(),
+    new T.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  );
+  shade.mesh.castShadow = true;
+  shade.mesh.customDepthMaterial = new T.MeshDepthMaterial({
+    depthPacking: T.RGBADepthPacking,
+    map,
+    alphaTest: 0.48,
+    side: T.DoubleSide,
+  });
+  const bark = new T.MeshLambertMaterial();
+  bark.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 trunk;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ntrunk=uv;",
+      );
+    shader.fragmentShader =
+      "varying vec2 trunk;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+    vec2 ridges=trunk*vec2(65.,19.);
+    ridges.x+=1.3*sin(2.*ridges.y+sin(ridges.x));
+    float fissure=fract(52.982*fract(dot(floor(ridges),vec2(.06711,.005837))));
+    diffuseColor.rgb*=.65+fissure*1.63;
+    diffuseColor.rgb+=smoothstep(.74,1.,fissure)*vec3(.08,.072,.056);`,
+      );
+  };
   const timber = new Batch(
     r.scene,
     2200,
-    new T.CylinderGeometry(0.57, 1, 1, 8),
+    new T.CylinderGeometry(0.57, 1, 1, 10),
+    bark,
   );
   const scatter = new Batch(r.scene, 13000, new T.PlaneGeometry());
   const trees: { x: number; z: number; h: number }[] = [];
@@ -93,7 +133,7 @@ export function autumn(r: Run) {
               2.64,
               0.024,
               1.51,
-              k % 3 ? 0xb49c82 : 0xbaa087,
+              k % 3 ? 0xaaa69d : 0xb8b5ad,
             );
           }
         }
@@ -101,7 +141,19 @@ export function autumn(r: Run) {
     for (const { x, z, h } of trees) {
       if ((x - cx) ** 2 + (z - cz) ** 2 > 152 ** 2) continue;
       seed = Math.abs(Math.floor(x * 241 + z * 71));
-      timber.put(x, h * 0.37, z, 0.224, h * 0.74, 0.224, 0x392926);
+      for (const side of [-1, 1])
+        shade.put(
+          x + side * 1.14,
+          h,
+          z,
+          5.7,
+          5.3,
+          1,
+          0xffffff,
+          side * 0.84,
+          -1.02,
+        );
+      timber.put(x, h * 0.37, z, 0.29, h * 0.74, 0.29, 0x392926);
       for (let a = 0; a < 6; a++) {
         const yaw = a * 2.4,
           u = Math.sin(yaw),
@@ -117,17 +169,33 @@ export function autumn(r: Run) {
           yaw,
           0.68,
         );
+        if (Math.abs(x + 600) < 7) {
+          timber.put(
+            x + Math.sign(-600 - x) * 1.55,
+            h - 0.97,
+            z + v * 0.8,
+            0.08,
+            4.4,
+            0.08,
+            0x4c3627,
+            yaw * 0.04,
+            0,
+            Math.sign(x + 600) * 0.96,
+          );
+        }
         for (let k = 0; k < 2; k++)
           leaves.put(
             x +
               u * 1.56 +
-              (Math.abs(x + 600) < 7 ? Math.sign(-600 - x) * 1.65 : 0),
-            h + 0.5 * rand() - (Math.abs(x+600)<7 ? .55 : 0),
+              (Math.abs(x + 600) < 7 ? Math.sign(-600 - x) * 2.02 : 0),
+            h + 0.5 * rand() - (Math.abs(x + 600) < 7 ? 0.55 : 0),
             z + v * 1.56,
             Math.abs(x + 600) < 7 ? 7.8 : 5.1,
             4.5,
             1,
-            0xffffff,
+            [0xbac188, 0xffe5b1, 0xd6bc8d, 0xa4aa87][
+              Math.floor(Math.abs(x + z)) % 4
+            ],
             yaw + k * 1.57,
             0.25,
             rand() - 0.5,
@@ -135,7 +203,7 @@ export function autumn(r: Run) {
       }
       for (let n = 0; n < 68; n++)
         scatter.put(
-          x + (rand()-.5) * (Math.abs(x+600)<7 ? 8 : 3),
+          x + (rand() - 0.5) * (Math.abs(x + 600) < 7 ? 8 : 3),
           0.112,
           z + rand() * 10 - 5,
           0.065 + rand() * 0.08,
@@ -146,6 +214,6 @@ export function autumn(r: Run) {
           -pi / 2,
         );
     }
-    for (const batch of [leaves, kerb, timber, scatter]) batch.finish();
+    for (const batch of [leaves, kerb, timber, scatter, shade]) batch.finish();
   };
 }

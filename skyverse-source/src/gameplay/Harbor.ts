@@ -265,6 +265,28 @@ export function harbor(r: Run) {
       hero: false,
       home: false,
     });
+  // A short playable lead-in. The campaign keeps its own checkpoint.
+  let received = false,
+    declined = false;
+  const radio = document.createElement("button");
+  radio.id = "cycleRadio";
+  radio.hidden = true;
+  if (ride) document.querySelector("main")!.append(radio);
+  function answer() {
+    if (!received || r.lockedUI || r.paused || declined) return;
+    radio.hidden = true;
+    declined = true;
+    show(
+      "WESTBANK   /   07:08",
+      "Four seconds ahead",
+      "Amara · “Ishan, I picked up your voice on the bridge relay. You said my name four seconds before I called you. I sent the original to your laptop. Listen at home. And don’t let Jo hear it yet.”",
+      [
+        ["session", "Go home • play or resume story"],
+        ["close", "Keep cycling"],
+      ],
+    );
+  }
+  radio.onclick = answer;
   const switcher = document.getElementById("transform") as HTMLButtonElement;
   const room = home(r),
     gate = new ScoreGate(),
@@ -558,7 +580,7 @@ export function harbor(r: Run) {
         ["journal", "Field notes"],
         ["cycle", d.autoTime ? "Clock • running" : "Clock • manual"],
         ...(visit.active ? [["return", "Leave crossing"]] : []),
-        ["ride", "Ride • Westbank first person"],
+        ["ride", "Pedal bicycle • Westbank"],
         ["session", sandbox ? "Resume story" : "Free play • unlocked"],
         ...(!sandbox ? [["reset", "New game"]] : []),
       ],
@@ -1040,6 +1062,25 @@ export function harbor(r: Run) {
     return true;
   }
   function step(dt: number) {
+    if (
+      ride &&
+      !declined &&
+      !received &&
+      r.car?.root.userData.pedal &&
+      Math.abs(r.p.x + 600) < 6 &&
+      Math.abs(r.p.z - 48) < 5
+    )
+      received = true;
+    if (
+      ride &&
+      received &&
+      !declined &&
+      r.tap("KeyE") &&
+      r.car?.root.userData.pedal
+    ) {
+      answer();
+      return;
+    }
     const n = d.stage,
       i = d.step,
       has = (!r.indoor || n === 0) && position(),
@@ -1348,6 +1389,20 @@ export function harbor(r: Run) {
     talk(partner.visible, r.t, 0);
     if (r.t - last < 0.055 && !s.photo) return;
     last = r.t;
+    if (ride) {
+      radio.hidden =
+        declined ||
+        s.photo ||
+        r.lockedUI ||
+        r.paused ||
+        !r.car?.root.userData.pedal;
+      const distance = Math.round(Math.hypot(r.p.x + 600, r.p.z - 48));
+      const copy = received
+        ? "AMARA   /   Voice note   ·   E Open"
+        : "07:08   /   W Pedal to the relay   ·   " + distance + " m";
+      if (radio.textContent !== copy) radio.textContent = copy;
+      radio.disabled = !received;
+    }
     let text = sandbox
       ? "Free play • Esc to resume story"
       : (routes[n][i]?.[0] ?? "Free roam • story complete");
@@ -1451,6 +1506,7 @@ export function harbor(r: Run) {
       if (!r.lockedUI) race.draw(Math.min(0.09, dt));
     },
     dispose() {
+      radio.remove();
       events.abort();
     },
   };

@@ -100,9 +100,21 @@ const { chromium } = require("playwright-core");
     await view("rolling")
     await up("w")
     await move("s",1100)
-    await hit("v")
+    async function transition(key,label){
+      await wait(800)
+      const measurement=sample(label,2000)
+      await wait(350)
+      await press(key)
+      await measurement
+    }
+    await transition("v","Third person")
     await view("chase")
-    await hit("f")
+    await down("w")
+    await wait(2350)
+    await view("pedals")
+    await up("w")
+    await move("s",1000)
+    await transition("f","Dismount")
     await view("offbike")
     assert.equal(errors,0)
     console.log({errors})

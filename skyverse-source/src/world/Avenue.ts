@@ -133,9 +133,19 @@ function masonry() {
  course.x+=.5*mod(floor(course.y),2.);
  vec2 mortar=abs(fract(course)-.5);
  float lines=smoothstep(.422,.49,max(mortar.x,mortar.y));
- float nearBrick=1.-smoothstep(.16,.6,fwidth(course.y));
- vec3 rgb=wall*(.76+.24*hash(floor(course))+lines*(stone?-.27:.33));
- rgb=mix(.91*wall,rgb,nearBrick)*orientation*bounce;
+ float nearBrick=1.-smoothstep(.38,1.18,fwidth(course.y));
+ float fleck=hash(floor(bay*vec2(197.,213.))+address);
+ float rain=hash(vec2(floor(bay.x*41.),address));
+ float soot=1.-smoothstep(.36,.52,absF.x);
+ float ageing=.88+.17*fleck+.08*rain;
+ float patina=hash(floor(course)+address);
+ vec3 brick=mix(wall,vec3(dot(wall,vec3(.26,.62,.12))),.22);
+ vec3 rgb=brick*(.68+.39*patina)*ageing;
+ rgb=mix(rgb,stone?brick*.52:vec3(.204,.163,.13),lines*.74);
+ rgb*=.69+.31*smoothstep(0.,.072,fract(course.y));
+ rgb=mix(.86*brick,rgb,nearBrick)*orientation*bounce;
+ rgb*=1.-.26*(1.-soot)*rain-.21*smoothstep(.34,.49,f.y);
+ rgb*=.84+.16*smoothstep(.0,.042,fract(bay.y));
  rgb*=.84+.16*smoothstep(.0,.16,.5-absF.x);
  // Alternating limestone reveals and cast-iron trims.
  float strip=step(.424,absF.x);
@@ -147,7 +157,11 @@ function masonry() {
  float reveal=stone?.055:panel*.03;
  absF.x*=1.+reveal;
  if(absF.x<.36 && absF.y<.422){
-   if(absF.y>.355)rgb=vec3(.39,.29,.204)*(.65+.35*step(.38,absF.y));
+   if(absF.y>.355){
+     rgb=mix(brick,vec3(.37,.299,.225),.62)*(.83+.17*fleck);
+     rgb*=f.y<0.?1.14:.78;
+     if(absF.y>.399)rgb*=.41;
+   }
    else if(absF.x<.292){
      vec2 ray=sight.xy/max(1.,sight.z);
      vec2 pane=f-ray*.063;
@@ -160,13 +174,18 @@ function masonry() {
      if(pane.y<-.18&&abs(pane.x-.08)<.14)glass*=.27;
      glass+=vec3(.034,.055,.106)*(.52+min(2.,length(ray)))*(.8+.2*cos(ray.x*9.+address));
      glass*=.57+.43*smoothstep(.0,.10,min(.29-absF.x,.354-absF.y));
-     rgb=glass+vec3(.052,.014,.038)*smoothstep(.21,.27,absF.x);
+     float horizon=smoothstep(-.2,.7,-ray.y+.15*f.y);
+     vec3 reflection=mix(vec3(.047,.052,.054),vec3(.31,.39,.46),horizon);
+     float opposite=step(.5,fract(ray.x*1.9+address+f.x*.13));
+     reflection*=.58+.42*opposite;
+     glass=mix(glass,reflection,.18+.43*smoothstep(.1,1.8,length(ray)));
+     rgb=glass*(.38+.62*smoothstep(.0,.051,min(.29-absF.x,.35-absF.y)));
      if(absF.x>.267||absF.y>.328||abs(f.y-.024)<.016||(panel>.5&&absF.x<.009))rgb=vec3(.017,.021,.027);
    }else rgb*=.55;
  }
  if(f.y<-.424)rgb*=.61;
  float haze=smoothstep(47.,227.,length(sight));
- gl_FragColor=vec4(mix(rgb,vec3(.177,.045,.19),haze*.9),1.);
+ gl_FragColor=vec4(mix(rgb,vec3(.33,.358,.397),haze*.9),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
@@ -182,24 +201,55 @@ type Lot = {
 export function avenues(r: Run, blocks: Batch) {
   const fronts = new Batch(r.scene, 1800, new T.PlaneGeometry(), masonry());
   const stores = new Batch(r.scene, 1600, new T.PlaneGeometry(), shopAtlas());
-  const ornament = new Batch(r.scene, 48000);
+  const trimMaterial = new T.MeshLambertMaterial();
+  // Project the ground-floor coursing in metres, independently of bay width.
+  trimMaterial.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 brickPoint;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+      vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      brickPoint=vec3(position.xy*extent.xy,extent.y>4.35&&extent.y<4.4&&extent.x>6.?1.:0.);`,
+      );
+    shader.fragmentShader =
+      "varying vec3 brickPoint;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+      if(brickPoint.z>.5){
+        vec2 course=brickPoint.xy*vec2(4.3,13.);
+        course.x+=.5*mod(floor(course.y),2.);
+        vec2 edges=abs(fract(course)-.5);
+        float tone=fract(52.982*fract(dot(floor(course),vec2(.06711,.005837))));
+        float pore=fract(dot(floor(brickPoint.xy*160.),vec2(.718,.573)));
+        float grout=smoothstep(.434,.497,max(edges.x,edges.y));
+        float nearWall=1.-smoothstep(.46,1.1,fwidth(course.y));
+        vec3 fired=diffuseColor.rgb*(.71+.39*tone+.12*pore);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(fired,vec3(.245,.21,.17),.62*grout),nearWall);
+        diffuseColor.rgb*=.64+.36*smoothstep(-2.18,-1.42,brickPoint.y);
+      }`,
+      );
+  };
+  const ornament = new Batch(r.scene, 60000, undefined, trimMaterial);
+  ornament.mesh.receiveShadow = true;
   const roofs = new Batch(r.scene, 33000);
   const lots: Lot[] = [];
   // Cache repeated ironwork and storefront hardware. A bounded working set
   // keeps streaming independent of total world size.
   const cache = new Map<number, { m: Float32Array; c: Float32Array }>();
   const stone = [
-    0x994934, 0x87412c, 0xc48961, 0x9d4930, 0x784137, 0xbca787, 0xb76646,
+    0x854c3d, 0x693e34, 0xae9581, 0x885248, 0x67443b, 0xb6a999, 0x8c5945,
     0xa35339,
   ];
-  const canopy = [0x09504a, 0x973136, 0x17365a, 0x7b5634];
+  const canopy = [0x234437, 0x653234, 0x293441, 0x665240];
   function build(x: number, z: number, h: number, id: number) {
     for (const lot of frontages(x, z, h, id)) {
       lots.push(lot);
       const { z: center, h: height, w, id: n } = lot;
       // Rapier indexes static geometry once. Streaming only affects visuals so a
       // camera jump can never retire a contact under a moving body.
-      if (x < -440 && n % 3 !== 1)
+      if (x < -440 && (n % 3 !== 1 || Math.abs(x + 600) === 20))
         for (const side of [-1, 1])
           for (let j = 0; j < 5; j++)
             fixed(
@@ -366,11 +416,47 @@ export function avenues(r: Run, blocks: Batch) {
           );
           stores.mesh.instanceColor!.setX(stores.n - 1, address / 255);
           if (packed) continue;
-          if (x < -440 && across && id % 3 !== 1) {
-            face(1.83, u, l - 0.06, 3.64, 0.19, stone[id % 8], 0.28);
+          if (
+            x < -440 &&
+            across &&
+            (id % 3 !== 1 || Math.abs(x + 600) === 20)
+          ) {
+            // Timber door panels, brass lock, stone surrounds and divided sash.
+            for (const side of [-1, 1]) {
+              for (const y of [1.46, 2.53]) {
+                face(y, u + side * 0.4, 0.66, 0.92, 0.06, 0x55382b, 0.622);
+                face(
+                  y,
+                  u + side * 0.4,
+                  0.53,
+                  0.78,
+                  0.035,
+                  y > 2 ? 0x25343c : 0x36231b,
+                  0.665,
+                );
+              }
+              face(2.48, u + side * 2.46, 0.052, 1.91, 0.045, 0x13191d, 0.639);
+              for (const edge of [-1, 1])
+                face(
+                  2.48,
+                  u + side * 2.46 + edge * 0.67,
+                  0.096,
+                  2.14,
+                  0.17,
+                  0x70584b,
+                  0.61,
+                );
+              for (const row of [1.44, 3.51])
+                face(row, u + side * 2.46, 1.56, 0.128, 0.3, 0x978473, 0.63);
+              face(2.65, u + side * 1.37, 0.19, 0.38, 0.26, 0x181e23, 0.61);
+              face(2.65, u + side * 1.37, 0.13, 0.27, 0.08, 0xffdda4, 0.77);
+            }
+            face(1.92, u + 0.14, 0.065, 0.24, 0.085, 0xcf995a, 0.71);
+            face(3.24, u, 1.71, 0.22, 0.1, 0x31434c, 0.6);
+            face(2.19, u, l - 0.06, 4.38, 0.19, stone[id % 8], 0.28);
             face(2.21, u, 1.96, 2.72, 0.25, 0x382324, 0.48);
             for (const sign of [-1, 1]) {
-              face(2.48, u + sign * 2.46, 1.26, 1.95, 0.23, 0x253042, 0.48);
+              face(2.48, u + sign * 2.46, 1.26, 1.95, 0.23, 0x495760, 0.48);
               face(2.52, u + sign * 2.46, 1.28, 0.06, 0.28, 0xbda58a, 0.54);
               face(2.24, u + sign * 1.06, 0.21, 2.94, 0.27, 0xc49977, 0.56);
               face(1.36, u + sign * 1.12, 0.061, 0.08, 2.32, 0x151b21, 1.52);

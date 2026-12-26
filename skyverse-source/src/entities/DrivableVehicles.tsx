@@ -1,3 +1,4 @@
+import { pedalCycle } from "./PedalCycle";
 import { handlebars } from "./Handlebars";
 import { fleetBatches } from "./VehicleBatches";
 import * as T from "three";
@@ -289,9 +290,9 @@ export function vehicles(r: Run) {
       lane =
         -480 -
         Math.floor(i / 2) * 40 -
-        dir * (Math.floor(i / 2) === 3 ? 1.48 : 2.7);
+        dir * (Math.floor(i / 2) === 3 ? (dir > 0 ? 2.78 : 1.48) : 2.7);
     create(
-      i % 3 ? "COUPE" : "HAULER",
+      i % 3 || i === 6 ? "COUPE" : "HAULER",
       lane,
       75 + ((i * 37) % 104),
       dir === 1 ? pi : 0,
@@ -335,7 +336,7 @@ export function vehicles(r: Run) {
     }
     return rig;
   }
-  const updateFleet = fleetBatches(r.scene, r.cars);
+  const updateFleet = fleetBatches(r.scene, r.cars.slice());
   const v = new V(),
     fwd = new V(),
     right = new V(),
@@ -346,6 +347,11 @@ export function vehicles(r: Run) {
     reserveUntil = 0;
   let rideStart = location.hash === "#ride";
   let reverseEngaged = false;
+  // Share the bike collision controller, but keep the pedal rig out of the motor fleet.
+  const cycle = create("BIKE", -604, 12, 0);
+  cycle.root.removeFromParent();
+  cycle.root.userData.pedal = true;
+  const animateCycle = pedalCycle(r, cycle);
   let selected = 1,
     lastMode = false,
     lastNear = 0,
@@ -368,6 +374,7 @@ export function vehicles(r: Run) {
     lastMode = state().mode === "RUNNER";
     r.detach();
     r.car = c;
+    if (c === cycle) r.camClose = true;
     reverseEngaged = false;
     c.auto = false;
     c.body.setGravityScale(1, true);
@@ -379,12 +386,17 @@ export function vehicles(r: Run) {
     r.near = null;
     r.zip = r.perch = r.diving = false;
     entry = r.t;
-    r.tell(c.kind + "  /  SHIFT BOOST   SPACE DRIFT   SPACE + TAB EJECT");
+    r.tell(
+      c === cycle
+        ? "BICYCLE   /   W PEDAL   S BRAKE   V CAMERA"
+        : c.kind + "  /  SHIFT BOOST   SPACE DRIFT   SPACE + TAB EJECT",
+    );
   }
   function exit(launch: boolean) {
     launch = launch && state().unlocked;
     const c = r.car!;
     r.car = null;
+    if (c === cycle) r.camClose = false;
     r.near = null;
     const h = specs[c.kind][2] + 1;
     temp.copy(c.body.translation());
@@ -419,7 +431,7 @@ export function vehicles(r: Run) {
     if (r.indoor) return;
     if (rideStart) {
       rideStart = false;
-      const bike = r.cars[4];
+      const bike = cycle;
       bike.body.setTranslation(temp.set(-600, 0.83, 113), true);
       bike.body.setLinvel(zero, true);
       bike.yaw = bike.v = 0;
@@ -430,14 +442,17 @@ export function vehicles(r: Run) {
       l = state().live;
     if (!r.car) {
       if (r.tap("KeyO")) {
-        selected = (selected + 1) % 4;
-        r.tell(r.cars[selected + 4].kind + " • B SUMMON");
+        selected = [4, 2, 3, 0, 1][selected];
+        r.tell(
+          (selected === 4 ? "BICYCLE" : r.cars[selected + 4].kind) +
+            " • B SUMMON",
+        );
       }
       let summoned: Car | null = null;
       if (r.tap("KeyB") && selected === 1 && !r.ownsCoupe) {
         r.tell("Complete Jo’s drive to call the coupe • O for guest vehicles");
       } else if (r.tap("KeyB")) {
-        const car = r.cars[selected + 4];
+        const car = selected === 4 ? cycle : r.cars[selected + 4];
         summoned = reserve = car;
         reserveUntil = r.t + 8;
         temp.copy(r.p).addScaledVector(r.forward, 3.45);
@@ -449,7 +464,7 @@ export function vehicles(r: Run) {
         car.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         car.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
         car.v = car.yaw = 0;
-        r.tell(car.kind + " • F BOARD");
+        r.tell((car === cycle ? "BICYCLE" : car.kind) + " • F BOARD");
       }
       let d = 5.4;
       r.near = null;
@@ -597,8 +612,11 @@ export function vehicles(r: Run) {
             }
           }
         if (hits || hover || c.air < 0.18) {
-          const cruise = bike && location.hash === "#ride" && c === r.cars[4];
-          const power = cruise ? (boost ? 5.7 : 3.8) : acc * (boost ? 1.8 : 1);
+          const cruise = c === cycle;
+          const power = cruise
+            ? (boost ? 5.7 : 3.8) *
+              (1 + 0.09 * Math.cos((cycle.root.userData.pedalPhase || 0) * 2))
+            : acc * (boost ? 1.8 : 1);
           const limit = cruise ? (boost ? 16 : 10) : max * (boost ? 1.51 : 1);
           if (brake && !reverseEngaged) {
             c.v = Math.sign(c.v) * Math.max(0, Math.abs(c.v) - 32 * dt);
@@ -630,11 +648,16 @@ export function vehicles(r: Run) {
             r.drift += Math.abs(c.side) * dt;
           }
         }
-        c.v = damp(c.v, 0, drift ? 0.69 : throttle ? 0.09 : 0.56, dt);
+        c.v = damp(
+          c.v,
+          0,
+          drift ? 0.69 : throttle ? 0.09 : c === cycle ? 0.13 : 0.56,
+          dt,
+        );
         r.yaw = damp(r.yaw, c.yaw, 7, dt);
         r.p.copy(p);
         r.vel.copy(v);
-        if (abs > 8) {
+        if (abs > 8 && c !== cycle) {
           const h = history[slot++ % 48];
           h.p.copy(p).addScaledVector(fwd, -d * 0.84);
           h.a = c.yaw;
@@ -670,8 +693,11 @@ export function vehicles(r: Run) {
         !(playing && c.kind === "BIKE" && r.camClose && !state().photo);
       if (!root.visible) continue;
       const hover = playing && state().live.hover;
-      lamps.get(c)!.visible = d < 50 && (playing || c.auto) &&
-        (state().weather === "CYBER_RAIN_NIGHT" || state().weather === "CLEAR_NIGHT_NEON");
+      lamps.get(c)!.visible =
+        d < 50 &&
+        (playing || c.auto) &&
+        (state().weather === "CYBER_RAIN_NIGHT" ||
+          state().weather === "CLEAR_NIGHT_NEON");
       const frame = frames.get(c)!;
       frame.rotation.z =
         (frame.userData.roll || 0) -
@@ -735,6 +761,7 @@ export function vehicles(r: Run) {
       }
     }
     mist.finish();
+    animateCycle();
     updateFleet(r.camera);
   }
   return { step, draw };
@@ -786,7 +813,9 @@ export function cameraRig(r: Run) {
     }
     cockpit(false);
     const distance = riding
-      ? 5.65
+      ? r.car?.root.userData.pedal
+        ? 3.84
+        : 5.65
       : r.indoor && !s.photo
         ? 3.7
         : r.camClose && !s.photo

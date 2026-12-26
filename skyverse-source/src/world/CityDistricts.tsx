@@ -62,9 +62,11 @@ export function StreetObjects() {
     </InstancedRigidBodies>
   );
 }
+import { streetSurface } from "./StreetSurface";
 export function WetRoad() {
   const preset = useGameStore((s) => presets[s.preset]),
     night = useGameStore((s) => s.weather === "CYBER_RAIN_NIGHT");
+  const useDry = useGameStore((s) => s.weather !== "CLEAR_NIGHT_NEON");
   const road = useThree((s) => s.gl);
   const [asphalt, grain] = useMemo(
     () =>
@@ -110,10 +112,12 @@ export function WetRoad() {
   return (
     <mesh receiveShadow position={[-282, 0, 0]} rotation-x={-pi / 2}>
       <planeGeometry args={[988, 1320]} />
-      {location.hash === "#ride" && !night ? (
+      {!night && useDry ? (
         <meshStandardMaterial
           map={asphalt}
           normalMap={grain}
+          onBeforeCompile={streetSurface}
+          normalScale={new T.Vector2(0.54, 0.54)}
           roughness={0.88}
           color="#e4e1da"
         />
@@ -229,7 +233,7 @@ export function city(r: Run) {
  float band=floor(sector);float roof=.025+.22*fract(sin(band*17.34)*147.12);
  roof+=.035*step(.83,fract(sector));
  float lights=step(.92,fract(sector*4.))*step(.64,fract(h*52.));
- sky=mix(sky,sky*.56+vec3(.042,.014,.085)+lights*vec3(.12,.03,.06),1.-smoothstep(roof,roof+.002,h));float u=h+.055*sin(7.*d.x+d.z*5.)+.014*sin(26.*d.x);sky+=vec3(.24,.045,.1)*smoothstep(.12,.0+.22,u)*(1.-smoothstep(.22,.25,u));float disk=length(d-normalize(vec3(.09,.24,-1.)));sky+=vec3(1.,.15,.045)*(.016/max(.014,abs(disk-.115)));float day=smoothstep(.14,.4,a.g);sky=mix(sky,mix(b*.28,vec3(1.4,.74,.4),day),1.-smoothstep(.104,.109,disk));
+ sky=mix(sky,sky*.56+vec3(.042,.014,.085)+lights*vec3(.12,.03,.06),1.-smoothstep(roof,roof+.002,h));float u=h+.055*sin(7.*d.x+d.z*5.)+.014*sin(26.*d.x);sky+=vec3(.24,.045,.1)*(1.-step(.52,a.g))*smoothstep(.12,.0+.22,u)*(1.-smoothstep(.22,.25,u));float disk=length(d-normalize(vec3(.09,.24,-1.)));sky+=(1.-step(.52,a.g))*vec3(1.,.15,.045)*(.016/max(.014,abs(disk-.115)));float day=smoothstep(.14,.4,a.g);sky=mix(sky,mix(b*.28,vec3(1.4,.74,.4),day),(1.-smoothstep(.104,.109,disk))*(1.-step(.52,a.g)));
  vec2 q=d.xz/max(.07,d.y);
  float curl=sin(q.x*1.9+sin(q.y*3.))+sin(q.y*4.+sin(2.4*q.x))+sin(q.x*8.-q.y*7.)*.32;
  float cloud=smoothstep(.3,1.4,curl)*smoothstep(.05,.35,h);
@@ -242,7 +246,7 @@ export function city(r: Run) {
   const fog = (S.fog = new T.FogExp2(0x463563, 0.0069));
   const sun = add(S, new T.DirectionalLight(0xffd9bb, 2.6), 7, 13, 5);
   sun.name = "key";
-  S.add(new T.HemisphereLight(0xadb8ff, 0x76285a, 1.1));
+  S.add(new T.HemisphereLight(0xd7e6fa, 0xa59b91, 1.21));
   fixed(r, -282, -0.26, 0, 988, 0.5, 1320);
   fixed(r, 263, -1.6, 0, 102, 1, 1320);
 
@@ -950,7 +954,13 @@ export function city(r: Run) {
             ? 0xd59c94
             : a,
       );
-      keyTint.set(s.weather === "GOLDEN_HOUR" ? 0xffd196 : 0xb6bfff);
+      keyTint.set(
+        s.weather === "GOLDEN_HOUR"
+          ? 0xffd196
+          : s.weather === "OVERCAST_DAY"
+            ? 0xfff3dd
+            : 0xb6bfff,
+      );
       cones.mesh.visible = s.weather === "CLEAR_NIGHT_NEON";
     }
     const fade = Math.min(

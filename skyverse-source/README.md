@@ -1,6 +1,6 @@
 [Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
 
-[Ride Westbank](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride) starts on a speed-limited motorcycle with its own save. W accelerates, A/D steer, Shift boosts, S brakes. Release and press S again at rest to reverse. V switches cameras and F dismounts at low speed. Use Esc for the story. Test with node physics.cjs ride.
+[Ride Westbank](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride) starts on a pedal bicycle with its own save. In the story or free play, cycle O until BICYCLE appears, then B to summon and F to mount. BIKE is the motorcycle. Pedal straight to the Westbank relay, then press E to open Amara’s message and choose Go home to start or resume the campaign. W pedals, A/D steer, Shift boosts, S brakes. Release and press S again at rest to reverse. V switches cameras and F dismounts at low speed. Use Esc for the story. Test with node physics.cjs ride.
 
 Free play uses a separate save. Use Transform or T and M for the six Westbank stops, neighborhood jobs and crossing challenges. Use Esc to go back to the story. For the first-person camera, use O to select BIKE, then B, F and V.
 

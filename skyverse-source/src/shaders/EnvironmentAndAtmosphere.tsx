@@ -233,6 +233,8 @@ export function atmosphere(r: Run) {
     );
     lights[0].position.set(Math.round(r.p.x / 40) * 40 - 6, 4, r.p.z - 6);
     lights[1].position.set(Math.round(r.p.x / 40) * 40 + 6, 4, r.p.z + 2);
+    const daylight = !r.indoor && !night && st.weather !== "CLEAR_NIGHT_NEON";
+    lights[0].intensity = lights[1].intensity = daylight ? 0 : 96;
     if (r.indoor) {
       lights[0].position.set(-3, 118.6, 20);
       lights[1].position.set(3, 118.6, 20);

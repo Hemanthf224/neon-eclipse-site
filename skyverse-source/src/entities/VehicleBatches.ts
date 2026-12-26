@@ -57,6 +57,16 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
         if (c.kind === (bike ? "BIKE" : "COUPE")) {
           const model = g.scene.clone();
           model.visible = false;
+          if (!bike) {
+            const paints = [0x304254, 0x99382e, 0x41595d, 0x535457, 0x777572];
+            const finish = paints[cars.indexOf(c) % paints.length];
+            model.traverse((o) => {
+              if (o instanceof T.Mesh && o.material.name === "Paint_Black") {
+                o.material = o.material.clone();
+                o.material.color.set(finish);
+              }
+            });
+          }
           model.rotation.set(0, Math.PI, 0);
           model.userData.axles = [];
           model.traverse((part) => {

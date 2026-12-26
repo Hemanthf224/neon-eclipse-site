@@ -33,7 +33,7 @@ test("collection, cycling and pose sampling", () => {
     s.cycleStyle();
   }
   s.cycleWeather();
-  assert.equal(store.getState().visualMode, "HYBRID_2099");
+  assert.equal(store.getState().visualMode, "CINEMATIC_REALISM");
   assert.equal(store.getState().activity, "FREE_ROAM");
   s.setMission("TEST");
   assert.equal(store.getState().activity, "MISSION");

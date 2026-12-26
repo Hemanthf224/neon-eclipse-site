@@ -110,7 +110,7 @@ type State = {
 };
 export const useGameStore = create<State>((set, get) => ({
   activity: "FREE_ROAM",
-  visualMode: styles[1],
+  visualMode: styles[0],
   cycleStyle: () =>
     set((s) => ({
       visualMode: styles[(styles.indexOf(s.visualMode) + 1) % styles.length],

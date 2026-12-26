@@ -162,7 +162,10 @@ function Game({ loaded }: Ready) {
     const fixed = 1 / 60;
     map();
     step(fixed);
-    loaded(r);
+    // Exercise the chase view under the cover, including its shader variants
+    // and instanced buffers, before exposing the handlebar view.
+    let warmFrames = location.hash === "#ride" ? 6 : 0;
+    if (!warmFrames) loaded(r);
     // Share one world-matrix traversal between the reflection, normal and final passes.
     scene.matrixWorldAutoUpdate = false;
     const simulate = (dt: number, now: number) => {
@@ -237,6 +240,13 @@ function Game({ loaded }: Ready) {
           west.step();
           step(fixed);
           r.press.clear();
+        }
+        if (warmFrames && r.car?.root.userData.pedal) {
+          r.camClose = warmFrames <= 2;
+          if (--warmFrames === 0) loaded(r);
+        } else if (warmFrames && r.t > 1) {
+          warmFrames = 0;
+          loaded(r);
         }
         cars.draw();
         hero.draw();
