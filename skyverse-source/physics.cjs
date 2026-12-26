@@ -25,10 +25,43 @@ const path=require("node:path")
  try{
  const p=await b.newPage({viewport:{width:1120,height:660}})
  p.on('pageerror',e=>console.error('ERROR',e.message))
- await p.goto('http://127.0.0.1:'+server.address().port+'/#free')
+ await p.goto('http://127.0.0.1:'+server.address().port+(process.argv.includes('ride')?'/#ride':'/#free'))
  await p.waitForFunction(()=>window.testWorld?.playing,null,{timeout:110000})
  const wait=t=>p.waitForTimeout(t)
  await wait(6200)
+ const lanes=await p.evaluate(()=>testWorld.cars.filter(c=>c.auto).map(c=>{
+   const v=c.body.linvel(), x=Math.sin(c.yaw), z=-Math.cos(c.yaw)
+   return {axis:c.axis,dir:c.dir,alignment:c.dir*(c.axis?x:z),speed:x*v.x+z*v.z}
+ }))
+ for(const axis of [0,1])for(const dir of [-1,1]){
+   const group=lanes.filter(c=>c.axis===axis&&c.dir===dir)
+   assert(group.length && group.every(c=>c.alignment>.999))
+   assert(group.some(c=>c.speed>.1))
+   console.log("forward",axis,dir,group.length)
+ }
+ if(process.argv.includes("ride")){
+ const sample=()=>p.evaluate(()=>[testWorld.car?.kind,testWorld.car?.v,testWorld.p.z,document.body.classList.contains('riding')])
+ console.log(await sample())
+ await p.keyboard.down("w");await wait(3950)
+ await p.screenshot({path:'riding.jpg'})
+ const rolling=await sample()
+ console.log(rolling)
+ assert(rolling[3]&&rolling[1]>4&&rolling[2]<106)
+ await p.keyboard.up("w");await p.keyboard.down("s");await wait(1200)
+ console.log("brake",await sample())
+ assert(Math.abs((await sample())[1])<.5)
+ await p.keyboard.up("s");await wait(180);await p.keyboard.down("s");await wait(410)
+ console.log("reverse",await sample())
+ assert((await sample())[1]<-1)
+ await p.keyboard.up("s");await p.keyboard.press("v");await wait(550)
+ assert(!(await sample())[3])
+ await p.keyboard.down("w");await wait(100);await p.keyboard.up("w")
+ await p.keyboard.down("s");await wait(700);await p.keyboard.up("s");await wait(200)
+ await p.keyboard.press("f");await wait(550)
+ console.log("exit",await sample())
+ assert(!(await sample())[0])
+ return
+ }
  const readings=await p.evaluate(()=>{
  const r=testWorld
  const ray=(x,y,z,dx,dy,dz)=>r.cast({x,y,z},{x:dx,y:dy,z:dz},120,r.body)?.timeOfImpact

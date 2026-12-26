@@ -38,8 +38,14 @@ const titles = [
   "Last Connection",
   "Infinite Worlds",
 ];
-const sandbox = typeof location !== "undefined" && location.hash === "#free";
-const key = sandbox ? "neon.skyverse.free.1" : "neon.skyverse.harbor.1";
+const ride = typeof location !== "undefined" && location.hash === "#ride";
+const sandbox =
+  ride || (typeof location !== "undefined" && location.hash === "#free");
+const key = ride
+  ? "neon.skyverse.ride.1"
+  : sandbox
+    ? "neon.skyverse.free.1"
+    : "neon.skyverse.harbor.1";
 const fresh = () => ({
   version: 1,
   stage: 0,
@@ -251,6 +257,13 @@ export function harbor(r: Run) {
       unlocked: true,
       owned: true,
       pos: [-560, 1.15, 95],
+    });
+  if (ride)
+    Object.assign(d, {
+      pos: [-600, 1.15, 113],
+      weather: 1,
+      hero: false,
+      home: false,
     });
   const switcher = document.getElementById("transform") as HTMLButtonElement;
   const room = home(r),
@@ -545,6 +558,7 @@ export function harbor(r: Run) {
         ["journal", "Field notes"],
         ["cycle", d.autoTime ? "Clock • running" : "Clock • manual"],
         ...(visit.active ? [["return", "Leave crossing"]] : []),
+        ["ride", "Ride • Westbank first person"],
         ["session", sandbox ? "Resume story" : "Free play • unlocked"],
         ...(!sandbox ? [["reset", "New game"]] : []),
       ],
@@ -712,6 +726,11 @@ export function harbor(r: Run) {
       d.clock = 0;
       save();
       return settings();
+    }
+    if (v === "ride") {
+      location.hash = "ride";
+      location.reload();
+      return;
     }
     if (v === "session") {
       save();

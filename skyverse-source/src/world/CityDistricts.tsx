@@ -110,20 +110,29 @@ export function WetRoad() {
   return (
     <mesh receiveShadow position={[-282, 0, 0]} rotation-x={-pi / 2}>
       <planeGeometry args={[988, 1320]} />
-      <MeshReflectorMaterial
-        resolution={preset.reflection}
-        map={asphalt}
-        normalMap={grain}
-        normalScale={new T.Vector2(0.32, 0.32)}
-        color={night ? "#bebcd4" : "#ffffff"}
-        metalness={0.18}
-        roughness={0.93}
-        roughnessMap={mask}
-        mirror={0.14}
-        mixBlur={1}
-        blur={[64, 32]}
-        mixStrength={night ? 2.7 : 0.9}
-      />
+      {location.hash === "#ride" && !night ? (
+        <meshStandardMaterial
+          map={asphalt}
+          normalMap={grain}
+          roughness={0.88}
+          color="#e4e1da"
+        />
+      ) : (
+        <MeshReflectorMaterial
+          resolution={preset.reflection}
+          map={asphalt}
+          normalMap={grain}
+          normalScale={new T.Vector2(0.32, 0.32)}
+          color={night ? "#bebcd4" : "#ffffff"}
+          metalness={0.18}
+          roughness={0.93}
+          roughnessMap={mask}
+          mirror={0.14}
+          mixBlur={1}
+          blur={[64, 32]}
+          mixStrength={night ? 2.7 : 0.9}
+        />
+      )}
     </mesh>
   );
 }
@@ -304,30 +313,50 @@ export function city(r: Run) {
       const x = i * 40,
         z = j * 40;
       // Buffer strips end at the crosswalk. Reuse the streamed road paint.
+      if (i === -15)
+        stripeRoad(x + 2.98, 0.028, z + 20, 0.11, 0.01, 24, 0xf4efd9);
       if (i < -11 && i % 2 === 0 && i !== -16) {
         for (const side of [-1, 1]) {
-          stripeRoad(x + side * 5.7, .018, z + 20, 1.86, .012, 24, 0x277968);
-          stripeRoad(x + side * 4.66, .026, z + 20, .13, .012, 24, 0xfaf4cf);
+          stripeRoad(x + side * 5.7, 0.018, z + 20, 1.86, 0.012, 24, 0x277968);
+          stripeRoad(x + side * 4.66, 0.026, z + 20, 0.13, 0.012, 24, 0xfaf4cf);
           for (const offset of [12, 26]) {
-            stripeRoad(x + side * 5.7, .032, z + offset, .12, .012, 1.6, 0xfaf4cf);
-            for (const k of [-1,1])
-              paint.put(x + side * 5.7 + k * .19,.04,z + offset - side * .53,
-                .12,.76,1,0xfaf4cf, -side * k * .58,-pi/2);
+            stripeRoad(
+              x + side * 5.7,
+              0.032,
+              z + offset,
+              0.12,
+              0.012,
+              1.6,
+              0xfaf4cf,
+            );
+            for (const k of [-1, 1])
+              paint.put(
+                x + side * 5.7 + k * 0.19,
+                0.04,
+                z + offset - side * 0.53,
+                0.12,
+                0.76,
+                1,
+                0xfaf4cf,
+                -side * k * 0.58,
+                -pi / 2,
+              );
           }
         }
       }
       for (let a = 0; a < 2; a++) {
         if (a && i === 5) continue;
-        for (let q = 0; q < 8; q++)
-          stripeRoad(
-            x + (a ? q * 5 : 0),
-            0.031,
-            z + (a ? 0 : q * 5),
-            a ? 2.8 : 0.16,
-            0.024,
-            a ? 0.16 : 2.8,
-            0xffcd69,
-          );
+        if (a || i !== -15)
+          for (let q = 0; q < 8; q++)
+            stripeRoad(
+              x + (a ? q * 5 : 0),
+              0.031,
+              z + (a ? 0 : q * 5),
+              a ? 2.8 : 0.16,
+              0.024,
+              a ? 0.16 : 2.8,
+              0xffcd69,
+            );
         for (let s of [-1, 1]) {
           stripeRoad(
             x + (a ? 20 : s * 6.8),

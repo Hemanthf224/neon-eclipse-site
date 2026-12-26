@@ -59,7 +59,7 @@ export function autumn(r: Run) {
     2200,
     new T.CylinderGeometry(0.57, 1, 1, 8),
   );
-  const scatter = new Batch(r.scene, 7200, new T.PlaneGeometry());
+  const scatter = new Batch(r.scene, 13000, new T.PlaneGeometry());
   const trees: { x: number; z: number; h: number }[] = [];
   for (let i = -18; i <= -12; i++)
     for (let j = -16; j < 16; j++)
@@ -68,6 +68,11 @@ export function autumn(r: Run) {
           z = j * 40 + 13 + rand() * 14,
           h = 5.5 + rand() * 2.2;
         if (i !== -16 && i !== -15 && rand() < 0.17) continue;
+        if (i === -15) {
+          const other = j * 40 + (z - j * 40 > 20 ? 11 : 29);
+          trees.push({ x, z: other, h: h + 0.55 });
+          fixed(r, x, 1.91, other, 0.29, 3.82, 0.29);
+        }
         trees.push({ x, z, h });
         fixed(r, x, 1.91, z, 0.29, 3.82, 0.29);
       }
@@ -114,10 +119,12 @@ export function autumn(r: Run) {
         );
         for (let k = 0; k < 2; k++)
           leaves.put(
-            x + u * 1.56,
-            h + 0.5 * rand(),
+            x +
+              u * 1.56 +
+              (Math.abs(x + 600) < 7 ? Math.sign(-600 - x) * 1.65 : 0),
+            h + 0.5 * rand() - (Math.abs(x+600)<7 ? .55 : 0),
             z + v * 1.56,
-            5.1,
+            Math.abs(x + 600) < 7 ? 7.8 : 5.1,
             4.5,
             1,
             0xffffff,
@@ -128,7 +135,7 @@ export function autumn(r: Run) {
       }
       for (let n = 0; n < 68; n++)
         scatter.put(
-          x + rand() * 3 - 1.5,
+          x + (rand()-.5) * (Math.abs(x+600)<7 ? 8 : 3),
           0.112,
           z + rand() * 10 - 5,
           0.065 + rand() * 0.08,

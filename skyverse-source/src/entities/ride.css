@@ -1,0 +1,48 @@
+body.riding #interface > :not(.nav, .location),
+body.riding #transform,
+body.riding #chapter,
+body.riding #guide,
+body.riding .nav div,
+body.riding #fps {
+  display: none !important;
+}
+body.riding #interface .nav {
+  left: 18px;
+  top: auto;
+  bottom: 16px;
+  right: auto;
+  width: 104px;
+  opacity: 0.82;
+}
+body.riding #radar {
+  width: 100px;
+  height: 100px;
+}
+body.riding #interface .location {
+  left: 131px;
+  top: auto;
+  bottom: 30px;
+  transform: none;
+  text-align: left;
+  border: none;
+  background: none;
+  text-shadow: 0 1px 5px black;
+  color: white;
+  font: bold 16px system-ui;
+}
+body.riding .location:after {
+  display: block;
+  content: "S Brake   ·   F Exit   ·   V Camera   ·   Esc Menu";
+  font: 12px system-ui;
+  margin-top: 3px;
+}
+@media (max-width: 560px) {
+  body.riding #interface .location {
+    left: 82px;
+    font-size: 12px;
+  }
+  body.riding #radar {
+    width: 60px;
+    height: 60px;
+  }
+}

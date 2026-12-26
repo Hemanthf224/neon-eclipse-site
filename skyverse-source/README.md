@@ -1,6 +1,8 @@
 [Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
 
-Free play uses a separate save. Use Transform or T and M for the six Westbank stops, neighborhood jobs and crossing challenges. Use Esc to go back to the story. For the low chase camera, use O to select BIKE, then B, F and V.
+[Ride Westbank](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride) starts on a speed-limited motorcycle with its own save. W accelerates, A/D steer, Shift boosts, S brakes. Release and press S again at rest to reverse. V switches cameras and F dismounts at low speed. Use Esc for the story. Test with node physics.cjs ride.
+
+Free play uses a separate save. Use Transform or T and M for the six Westbank stops, neighborhood jobs and crossing challenges. Use Esc to go back to the story. For the first-person camera, use O to select BIKE, then B, F and V.
 
 # Neon Skyverse • The Thread Between Worlds
 

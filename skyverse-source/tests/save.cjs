@@ -3,7 +3,7 @@ const ts = require("typescript");
 const assert = require("node:assert/strict");
 const source = readFileSync("src/gameplay/Harbor.ts", "utf8");
 const excerpt = source.slice(
-  source.indexOf("const sandbox"),
+  source.indexOf("const ride ="),
   source.indexOf("export class ScoreGate"),
 );
 let raw = null;

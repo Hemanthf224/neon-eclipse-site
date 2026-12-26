@@ -309,25 +309,40 @@ export function westbank(r: Run) {
   for (let k = 0; k < 6; k++)
     masonry.put(-580, 4 * k + 2, 100, 8.41, 0.45, 8.41, stone);
   caps.put(-580, 30, 100, 6.4, 12, 6.4, iron);
+  const signals = new Batch(root, 1200);
+  let previousPhase = -1;
   // Signal masts and enamel street blades on the western avenues.
-  for (const x of [-720,-680,-600,-560,-520,-480]) {
+  for (const x of [-720, -680, -600, -560, -520, -480]) {
     for (let z = -600; z <= 600; z += 40) {
-      for (const side of [-1,1]) {
-        const px = x + side * 7.54, pz = z - side * 7.52;
-        fittings.put(px,2.8,pz,.14,5.6,.14,iron);
-        fittings.put(px,.49,pz,.33,.98,.33,iron);
-        fittings.put(px-side*2.32,5.52,pz,4.74,.1,.1,iron);
-        fittings.put(px-side*1.13,3.5,pz,2.28,.44,.08,0x126353);
-        fittings.put(px-side*1.13,3.33,pz,2.28,.026,.09,0xfff4db);
-        const head = px-side*4.43;
-        fittings.put(head,4.98,pz,.47,1.16,.36,0xda891c);
-        fittings.put(head,4.98,pz+side*.2,.4,1.06,.07,0x171923);
-        for(let k=-1;k<=1;k++)
-          lights.put(head,4.98+k*.33,pz+side*.25,.24,.24,.044,
-            k===-1?0x32ffba:0x402627,0,0,0,k===-1?2:1);
+      for (const side of [-1, 1]) {
+        const px = x + side * 7.54,
+          pz = z - side * 7.52;
+        fittings.put(px, 2.8, pz, 0.14, 5.6, 0.14, iron);
+        fittings.put(px, 0.49, pz, 0.33, 0.98, 0.33, iron);
+        fittings.put(px - side * 2.32, 5.52, pz, 4.74, 0.1, 0.1, iron);
+        fittings.put(px - side * 1.13, 3.5, pz, 2.28, 0.44, 0.08, 0x126353);
+        fittings.put(px - side * 1.13, 3.33, pz, 2.28, 0.026, 0.09, 0xfff4db);
+        const head = px - side * 4.43;
+        fittings.put(head, 4.98, pz, 0.47, 1.16, 0.36, 0xda891c);
+        fittings.put(head, 4.98, pz + side * 0.2, 0.4, 1.06, 0.07, 0x171923);
+        for (let k = -1; k <= 1; k++)
+          signals.put(
+            head,
+            4.98 + k * 0.33,
+            pz + side * 0.25,
+            0.24,
+            0.24,
+            0.044,
+            k === -1 ? 0x32ffba : 0x402627,
+            0,
+            0,
+            0,
+            k === -1 ? 2 : 1,
+          );
       }
     }
   }
+  signals.finish();
   // Time-independent geometry is spatially batched once.
   for (const b of [masonry, fittings, tanks, caps, lights]) b.sealCity();
   root.visible = false;
@@ -339,6 +354,18 @@ export function westbank(r: Run) {
   function draw() {
     root.visible = r.p.x < -186 && !r.racing;
     if (!root.visible) return;
+    const time = r.t + (r.overrideUntil > r.t ? 8 : 0);
+    const phase = time % 16 >= 8 ? 2 : time % 16 >= 7 ? 1 : 0;
+    if (phase !== previousPhase) {
+      previousPhase = phase;
+      const lit = new T.Color(
+        [0x32ffba, 0xffbc27, 0xff3021][phase],
+      ).multiplyScalar(2);
+      const off = new T.Color(0x312627);
+      for (let i = 0; i < signals.n; i++)
+        signals.mesh.setColorAt(i, i % 3 === phase ? lit : off);
+      signals.mesh.instanceColor!.needsUpdate = true;
+    }
     train.mesh.position.copy(body.translation());
     (water.material as T.ShaderMaterial).uniforms.tick.value = r.t;
   }

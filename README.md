@@ -28,3 +28,5 @@ Browser saves are scoped to the browser profile and origin, so local saves may n
 [Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
 
 [Source and controls](skyverse-source/)
+
+[Ride Westbank in first person](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride)

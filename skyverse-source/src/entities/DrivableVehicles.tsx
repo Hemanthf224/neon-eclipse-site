@@ -1,3 +1,4 @@
+import { handlebars } from "./Handlebars";
 import { fleetBatches } from "./VehicleBatches";
 import * as T from "three";
 import { lens } from "../components/PhotoMode";
@@ -269,13 +270,15 @@ export function vehicles(r: Run) {
   for (let i = 0; i < 24; i++) {
     const axis = i % 2,
       dir = i % 4 < 2 ? 1 : -1,
-      lane = (Math.floor(i / 4) - 3) * 40 + dir * (i % 3 ? 2.1 : 4.7);
+      lane =
+        (Math.floor(i / 4) - 3) * 40 +
+        (axis ? dir : -dir) * (i % 3 ? 2.1 : 4.7);
     const a = -213 + ((i * 73) % 425);
     create(
       kinds[i % 4],
       axis ? a : lane,
       axis ? lane : a,
-      axis ? (-dir * pi) / 2 : dir === 1 ? pi : 0,
+      axis ? (dir * pi) / 2 : dir === 1 ? pi : 0,
       true,
       axis,
       dir,
@@ -283,7 +286,10 @@ export function vehicles(r: Run) {
   }
   for (let i = 0; i < 16; i++) {
     const dir = i % 2 === 0 ? 1 : -1,
-      lane = -480 - Math.floor(i / 2) * 40 + dir * 2.7;
+      lane =
+        -480 -
+        Math.floor(i / 2) * 40 -
+        dir * (Math.floor(i / 2) === 3 ? 1.48 : 2.7);
     create(
       i % 3 ? "COUPE" : "HAULER",
       lane,
@@ -293,6 +299,11 @@ export function vehicles(r: Run) {
       0,
       dir,
     );
+  }
+  // Leave gaps at crossings and park clear of the through lane.
+  for (let z = -180; z <= 180; z += 40) {
+    create("COUPE", -595.85, z - 4, 0);
+    create("COUPE", -595.85, z + 3, 0);
   }
   const suspensionRigs = new Map<
     Car,
@@ -333,6 +344,8 @@ export function vehicles(r: Run) {
     q = new T.Quaternion();
   let reserve: Car | null = null,
     reserveUntil = 0;
+  let rideStart = location.hash === "#ride";
+  let reverseEngaged = false;
   let selected = 1,
     lastMode = false,
     lastNear = 0,
@@ -355,6 +368,7 @@ export function vehicles(r: Run) {
     lastMode = state().mode === "RUNNER";
     r.detach();
     r.car = c;
+    reverseEngaged = false;
     c.auto = false;
     c.body.setGravityScale(1, true);
     r.body.setEnabled(false);
@@ -403,6 +417,15 @@ export function vehicles(r: Run) {
   }
   function step(dt: number) {
     if (r.indoor) return;
+    if (rideStart) {
+      rideStart = false;
+      const bike = r.cars[4];
+      bike.body.setTranslation(temp.set(-600, 0.83, 113), true);
+      bike.body.setLinvel(zero, true);
+      bike.yaw = bike.v = 0;
+      enter(bike);
+      r.camClose = true;
+    }
     const k = r.down,
       l = state().live;
     if (!r.car) {
@@ -547,7 +570,11 @@ export function vehicles(r: Run) {
           r.horn = r.t;
           r.sound.play("horn");
         }
-        const throttle = Number(k("KeyW")) - Number(k("KeyS")),
+        // Braking stops at zero. A fresh press at rest selects reverse.
+        const brake = k("KeyS");
+        if (!brake || k("KeyW")) reverseEngaged = false;
+        else if (r.tap("KeyS") && Math.abs(c.v) < 0.7) reverseEngaged = true;
+        const throttle = Number(k("KeyW")) - Number(brake),
           turn = Number(k("KeyD")) - Number(k("KeyA"));
         c.steer = damp(c.steer, turn, 9, dt);
         const boost =
@@ -570,9 +597,16 @@ export function vehicles(r: Run) {
             }
           }
         if (hits || hover || c.air < 0.18) {
-          c.v +=
-            dt * throttle * (throttle * c.v < 0 ? 32 : acc * (boost ? 1.8 : 1));
-          c.v = clamp(c.v, -11, max * (boost ? 1.51 : 1));
+          const cruise = bike && location.hash === "#ride" && c === r.cars[4];
+          const power = cruise ? (boost ? 5.7 : 3.8) : acc * (boost ? 1.8 : 1);
+          const limit = cruise ? (boost ? 16 : 10) : max * (boost ? 1.51 : 1);
+          if (brake && !reverseEngaged) {
+            c.v = Math.sign(c.v) * Math.max(0, Math.abs(c.v) - 32 * dt);
+          } else {
+            const ceiling = Math.max(limit, c.v - 8 * dt);
+            c.v += dt * throttle * (throttle * c.v < 0 ? 32 : power);
+            c.v = clamp(c.v, cruise ? -3 : -11, ceiling);
+          }
           // Driving lesson only. Ease off on approach, without steering the car.
           if (
             r.campusDrive &&
@@ -631,10 +665,13 @@ export function vehicles(r: Run) {
       root.rotation.y = -c.yaw;
       if (playing) r.p.copy(root.position);
       const d = root.position.distanceTo(r.p);
-      root.visible = d < 155;
+      root.visible =
+        d < 155 &&
+        !(playing && c.kind === "BIKE" && r.camClose && !state().photo);
       if (!root.visible) continue;
       const hover = playing && state().live.hover;
-      lamps.get(c)!.visible = d < 50;
+      lamps.get(c)!.visible = d < 50 && (playing || c.auto) &&
+        (state().weather === "CYBER_RAIN_NIGHT" || state().weather === "CLEAR_NIGHT_NEON");
       const frame = frames.get(c)!;
       frame.rotation.z =
         (frame.userData.roll || 0) -
@@ -703,6 +740,7 @@ export function vehicles(r: Run) {
   return { step, draw };
 }
 export function cameraRig(r: Run) {
+  const cockpit = handlebars(r);
   const ideal = new V(),
     look = new V(),
     arm = new V(),
@@ -734,9 +772,22 @@ export function cameraRig(r: Run) {
     );
     const riding = r.car?.kind === "BIKE" && !s.photo;
     if (riding && r.car)
-      bank = damp(bank, -r.car.steer * Math.min(.125, speed * .006), 9, dt);
-    const distance = riding ? (r.camClose ? 2.72 : 5.65) :
-      r.indoor && !s.photo
+      bank = damp(bank, -r.car.steer * Math.min(0.125, speed * 0.006), 9, dt);
+    if (riding && r.camClose && r.car) {
+      c.position.copy(r.p).addScaledVector(axis, 0.17);
+      c.position.y += 0.96;
+      c.rotation.set(-0.105, -r.car.yaw, r.reduced ? 0 : bank, "YXZ");
+      c.fov = 71 + Math.min(7, Math.abs(r.car.v) * 0.2);
+      c.updateProjectionMatrix();
+      c.updateMatrixWorld();
+      cockpit(true);
+      init = false;
+      return;
+    }
+    cockpit(false);
+    const distance = riding
+      ? 5.65
+      : r.indoor && !s.photo
         ? 3.7
         : r.camClose && !s.photo
           ? driving
@@ -753,9 +804,9 @@ export function cameraRig(r: Run) {
                 : 4.4;
     axis.set(Math.sin(heading), 0, -Math.cos(heading));
     look.copy(r.p);
-    look.y += riding ? .83 : driving ? 1.04 : air ? 0.38 : 0.62;
+    look.y += riding ? 0.83 : driving ? 1.04 : air ? 0.38 : 0.62;
     arm.copy(axis).multiplyScalar(-distance * Math.cos(pitch));
-    arm.y = distance * Math.sin(pitch) + (riding ? .39 : .72);
+    arm.y = distance * Math.sin(pitch) + (riding ? 0.39 : 0.72);
     if (air && r.wallSide) {
       arm.x -= Math.cos(heading) * r.wallSide * 1.18;
       arm.z -= Math.sin(heading) * r.wallSide * 1.18;
