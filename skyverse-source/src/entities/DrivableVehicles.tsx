@@ -24,7 +24,8 @@ import {
   type Car,
 } from "../runtime";
 import type { Vehicle } from "../store/gameStore";
-import { SpiderVerseMaterial, inkHull } from "../shaders/SpiderVerseMaterial";
+import { contacts } from "../world/SurfaceDetail";
+import { inkHull } from "../shaders/SpiderVerseMaterial";
 const specs = {
   BIKE: [41, 21, 0.46, 1.2, 190],
   COUPE: [37, 16, 1, 2.12, 1350],
@@ -36,15 +37,30 @@ const down = new V(0, -1, 0),
   yAxis = new V(0, 1, 0);
 export function vehicles(r: Run) {
   const { R, world } = r;
+  const shadows = contacts(r, 180);
   const rubber = basic(black),
     alloy = basic(0x8589aa),
-    glass = basic(0x142553),
-    white = basic(0xbfffff, 4),
-    red = basic(pink, 5),
+    glass = new T.MeshStandardMaterial({
+      color: 0x18232d,
+      roughness: 0.14,
+      metalness: 0.55,
+    }),
+    white = basic(0xfff3dc, 1.38),
+    red = basic(0xde1c12, 1.6),
     outline = inkHull(0.026);
-  const colors = [0xff4158, 0x12c7ff, 0xb459fa, 0xffab23, 0x25428f, 0xf13288];
-  const paints = colors.map((c) => new SpiderVerseMaterial(c));
-  const trims = colors.map((c) => basic(c, 3));
+  const colors = [0x89373b, 0x294c62, 0x494355, 0xb58751, 0x35485b, 0x9a9e9e];
+  const paints = colors.map(
+    (color) =>
+      new T.MeshStandardMaterial({ color, metalness: 0.52, roughness: 0.31 }),
+  );
+  const trims = colors.map(
+    (c) =>
+      new T.MeshStandardMaterial({
+        color: c,
+        roughness: 0.34,
+        metalness: 0.62,
+      }),
+  );
   const tyre = new T.CylinderGeometry(0.39, 0.39, 0.26, 16),
     disc = new T.CylinderGeometry(0.235, 0.235, 0.275, 12);
   const wheels = new Map<Car, T.Group[]>(),
@@ -303,7 +319,7 @@ export function vehicles(r: Run) {
   }
   // Leave gaps at crossings and park clear of the through lane.
   for (let z = -180; z <= 180; z += 40) {
-    create("COUPE", -595.85, z - 4, 0);
+    create("COUPE", -595.85, z - 4, 0).root.userData.sport = true;
     create("COUPE", -595.85, z + 3, 0);
   }
   const suspensionRigs = new Map<
@@ -692,6 +708,12 @@ export function vehicles(r: Run) {
         d < 155 &&
         !(playing && c.kind === "BIKE" && r.camClose && !state().photo);
       if (!root.visible) continue;
+      if (d < 84 && root.position.y < 1.2 && root.position.y > 0.18) {
+        const { x, z } = root.position,
+          [, , w, half] = specs[c.kind];
+        shadows.put(x, z, w * 3.4, half * 2.66, 0.037, -c.yaw, 0.57);
+        shadows.put(x, z, w * 2.23, half * 2.14, 0.041, -c.yaw, 0.87);
+      }
       const hover = playing && state().live.hover;
       lamps.get(c)!.visible =
         d < 50 &&
@@ -761,6 +783,7 @@ export function vehicles(r: Run) {
       }
     }
     mist.finish();
+    shadows.finish();
     animateCycle();
     updateFleet(r.camera);
   }
@@ -801,10 +824,11 @@ export function cameraRig(r: Run) {
     if (riding && r.car)
       bank = damp(bank, -r.car.steer * Math.min(0.125, speed * 0.006), 9, dt);
     if (riding && r.camClose && r.car) {
+      axis.set(Math.sin(r.car.yaw), 0, -Math.cos(r.car.yaw));
       c.position.copy(r.p).addScaledVector(axis, 0.17);
       c.position.y += 0.96;
       c.rotation.set(-0.105, -r.car.yaw, r.reduced ? 0 : bank, "YXZ");
-      c.fov = 71 + Math.min(7, Math.abs(r.car.v) * 0.2);
+      c.fov = 65 + Math.min(7, Math.abs(r.car.v) * 0.2);
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
       cockpit(true);

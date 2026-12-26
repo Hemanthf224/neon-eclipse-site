@@ -1,4 +1,5 @@
 import { westbank } from "./world/Westbank";
+import { origin } from "./gameplay/Origin";
 import { harbor } from "./gameplay/Harbor";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { scanner } from "./gameplay/CyberScanner";
@@ -149,6 +150,21 @@ function Game({ loaded }: Ready) {
       rig = cameraRig(r),
       ui = hud(r),
       harborGame = harbor(r);
+    const intro = harborGame.startAtHome
+      ? origin(r, (dt) => {
+          if (!r.indoor) {
+            const tick = Math.min(dt, 1 / 24);
+            r.t += tick;
+            traffic.walk(tick);
+          }
+          map();
+          west.draw();
+          cars.draw();
+          traffic.draw();
+          map.cull();
+          env(dt);
+        })
+      : null;
     const cleanup = controls(r, gl.domElement);
     try {
       useGameStore.setState({
@@ -271,11 +287,12 @@ function Game({ loaded }: Ready) {
       harborGame.draw();
     };
     render.current = (dt, now) => {
-      simulate(dt, now);
+      if (!intro?.frame(dt)) simulate(dt, now);
       scene.updateMatrixWorld();
     };
     return () => {
       scene.matrixWorldAutoUpdate = true;
+      intro?.close();
       harborGame.dispose();
       cleanup();
     };

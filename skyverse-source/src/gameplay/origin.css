@@ -1,0 +1,137 @@
+#origin {
+  position: absolute;
+  inset: 0;
+  z-index: 150;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 13, 23, 0.85),
+      rgba(8, 13, 23, 0.5) 29%,
+      transparent 63%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(9, 14, 23, 0.66),
+      transparent 27%,
+      transparent 85%,
+      rgba(9, 14, 23, 0.53)
+    );
+  color: #fff9e9;
+  font-family: "Segoe UI", sans-serif;
+}
+#origin .folio,
+#origin .where,
+#origin .storytext,
+#origin button {
+  position: absolute;
+  left: 5.5vw;
+}
+#origin .folio,
+#origin .where {
+  top: 6vh;
+  font-size: clamp(10px, 1vw, 15px);
+  letter-spacing: 0.19em;
+}
+#origin b {
+  background: #ffcb66;
+  color: #171e25;
+  padding: 0.26em 0.55em;
+  margin-left: 1em;
+  letter-spacing: 0.06em;
+}
+#origin .where {
+  left: auto;
+  right: 5.5vw;
+  white-space: pre;
+  color: #fff9e9;
+}
+#origin .storytext {
+  top: 47%;
+  transform: translateY(-50%);
+  max-width: min(77vw, 480px);
+}
+#origin small {
+  letter-spacing: 0.26em;
+  border-left: 0.32em solid #ffcb66;
+  padding-left: 1em;
+  font-size: clamp(10px, 1vw, 15px);
+}
+#origin h1 {
+  margin: 0.31em 0 0.32em;
+  letter-spacing: 0.004em;
+  word-spacing: 0.035em;
+  text-shadow: 0 3px 12px #10131e55;
+  font:
+    normal clamp(40px, min(7.6vw, 13vh), 130px)/0.94 Impact,
+    "Arial Narrow",
+    sans-serif;
+  white-space: nowrap;
+}
+#origin em {
+  font-style: normal;
+  color: #ffcb66;
+}
+#origin p {
+  line-height: 1.52;
+  font-size: clamp(14px, 1.48vw, 23px);
+  font-weight: 500;
+  font-style: normal;
+  max-width: 22em;
+  margin: 0;
+}
+#origin button {
+  bottom: 7vh;
+  color: #151a20;
+  background: #ffcb66;
+  border: 0;
+  transform: none;
+  border-radius: 2px;
+  padding: 1.03em 1.6em;
+  letter-spacing: 0.12em;
+  font-size: clamp(11px, 1vw, 16px);
+}
+#origin button:hover,
+#origin button:focus-visible {
+  background: #fff;
+}
+#origin.studio h1 {
+  font-size: clamp(36px, min(5.8vw, 12vh), 100px);
+}
+#origin.studio .storytext {
+  animation: reveal-shot 0.36s ease-out;
+}
+@keyframes reveal-shot {
+  from {
+    opacity: 0;
+    left: 4vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #origin.studio .storytext {
+    animation: none;
+  }
+}
+@media (max-width: 580px) {
+  #origin .where {
+    top: 11vh;
+    left: 5.5vw;
+  }
+  #origin {
+    background: linear-gradient(80deg, #0a101af5, #0a101a11);
+  }
+}
+main:has(#origin)
+  :is(
+    #interface,
+    #chapter,
+    #guide,
+    #transform,
+    #scan,
+    #droplets,
+    #lock,
+    #border
+  ) {
+  opacity: 0 !important;
+  pointer-events: none;
+}

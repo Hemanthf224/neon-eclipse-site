@@ -12,7 +12,12 @@ function shared(url: string) {
   if (!models.has(url)) models.set(url, loader.loadAsync(url));
   return models.get(url)!;
 }
-export function civilian(parent: T.Group, female = false, ishan = false) {
+export function civilian(
+  parent: T.Group,
+  female = false,
+  ishan = false,
+  alternate = false,
+) {
   let actor: T.Group | undefined,
     mixer: T.AnimationMixer,
     actions: T.AnimationAction[] = [],
@@ -24,15 +29,21 @@ export function civilian(parent: T.Group, female = false, ishan = false) {
   let head: T.Object3D | undefined,
     upper: T.Object3D | undefined,
     fore: T.Object3D | undefined,
-    shirt: T.MeshStandardMaterial | undefined;
+    shirt: T.MeshStandardMaterial | undefined,
+    hair: T.MeshStandardMaterial | undefined,
+    skin: T.MeshStandardMaterial | undefined;
   const headBase = new T.Quaternion(),
     shoulder = new T.Quaternion(),
     elbow = new T.Quaternion();
   const dyes = [0x37516a, 0x643348, 0x344846, 0x875032, 0x454159, 0x1c2736];
   shared(
-    female
-      ? new URL("../art/business-woman.glb", import.meta.url).href
-      : new URL("../art/casual-man.glb", import.meta.url).href,
+    alternate
+      ? female
+        ? new URL("../art/casual-woman.glb", import.meta.url).href
+        : new URL("../art/business-man.glb", import.meta.url).href
+      : female
+        ? new URL("../art/business-woman.glb", import.meta.url).href
+        : new URL("../art/casual-man.glb", import.meta.url).href,
   ).then((g) => {
     actor = clone(g.scene) as T.Group;
     const bounds = new T.Box3().setFromObject(actor),
@@ -53,7 +64,17 @@ export function civilian(parent: T.Group, female = false, ishan = false) {
       const mesh = o as T.SkinnedMesh;
       if (!mesh.isSkinnedMesh) return;
       const source = mesh.material as T.MeshStandardMaterial;
-      if (/Tee_Navy|Suit_Navy/.test(source.name)) {
+      if (!ishan && /^Hair_/.test(source.name)) {
+        hair = source.clone();
+        hair.roughness = 0.76;
+        mesh.material = hair;
+      }
+      if (!ishan && /^Skin_/.test(source.name)) {
+        skin = source.clone();
+        skin.roughness = 0.67;
+        mesh.material = skin;
+      }
+      if (/Tee_Navy|Suit_Navy|Suit_Charcoal|Knit_Mustard/.test(source.name)) {
         shirt = source.clone();
         shirt.color.set(0x24656b);
         mesh.material = shirt;
@@ -86,7 +107,20 @@ export function civilian(parent: T.Group, female = false, ishan = false) {
       const dt = T.MathUtils.clamp(t - last, 0, 0.06);
       if (person !== owner) {
         owner = person;
-        if (shirt) shirt.color.set(dyes[person % dyes.length]);
+        if (shirt)
+          shirt.color.set(
+            dyes[(person + Math.floor(person / 4)) % dyes.length],
+          );
+        if (hair)
+          hair.color.set(
+            [0x1b1614, 0x452c1d, 0x3d251a, 0x272123, 0x664324, 0x231f19][
+              person % 6
+            ],
+          );
+        if (skin)
+          skin.color.set(
+            [0xba805e, 0x99634c, 0xc89676, 0x965d44, 0xd7aa88][person % 5],
+          );
         mixer.setTime((person * 0.37) % 1.4);
         gait = move;
         turn = 0;
@@ -165,7 +199,32 @@ export function atmosphere(r: Run) {
   const env = new T.CanvasTexture(sky);
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;
-  s.environment = env;
+  const daylightSky = document.createElement("canvas");
+  daylightSky.width = 1024;
+  daylightSky.height = 512;
+  const city = daylightSky.getContext("2d")!;
+  const skyLight = city.createLinearGradient(0, 0, 0, 512);
+  skyLight.addColorStop(0, "#759abe");
+  skyLight.addColorStop(0.47, "#f1f3ef");
+  skyLight.addColorStop(0.54, "#a4a29e");
+  skyLight.addColorStop(1, "#484749");
+  city.fillStyle = skyLight;
+  city.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 36; i++) {
+    const x = i * 29,
+      h = 42 + ((67 * i) % 111);
+    city.fillStyle = ["#4a403a", "#51555a", "#695146", "#38393b"][i % 4];
+    city.fillRect(x, 282 - h, 28, h);
+    for (let floor = 0; floor < h - 15; floor += 11)
+      for (let j = 0; j < 3; j++) {
+        city.fillStyle = (i + j + floor) % 3 ? "#9aabb9" : "#232833";
+        city.fillRect(x + j * 9 + 2, 288 - h + floor, 5, 7);
+      }
+  }
+  const dayEnv = new T.CanvasTexture(daylightSky);
+  dayEnv.mapping = T.EquirectangularReflectionMapping;
+  dayEnv.colorSpace = T.SRGBColorSpace;
+  s.environment = dayEnv;
   s.environmentIntensity = 0.55;
   const lights = [
     add(s, new T.PointLight(0x00e4ff, 96, 18, 2)),
@@ -234,6 +293,7 @@ export function atmosphere(r: Run) {
     lights[0].position.set(Math.round(r.p.x / 40) * 40 - 6, 4, r.p.z - 6);
     lights[1].position.set(Math.round(r.p.x / 40) * 40 + 6, 4, r.p.z + 2);
     const daylight = !r.indoor && !night && st.weather !== "CLEAR_NIGHT_NEON";
+    s.environment = daylight ? dayEnv : env;
     lights[0].intensity = lights[1].intensity = daylight ? 0 : 96;
     if (r.indoor) {
       lights[0].position.set(-3, 118.6, 20);

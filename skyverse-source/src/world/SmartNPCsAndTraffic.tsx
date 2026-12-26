@@ -1,3 +1,4 @@
+import { contacts } from "./SurfaceDetail";
 import * as T from "three";
 import {
   Run,
@@ -28,9 +29,10 @@ export enum Behavior {
 const defaultGreen = (axis: number, t: number) =>
   Math.floor(t / 8) % 2 === axis && t % 8 < 7;
 export function neighborhood(r: Run) {
+  const shoes = contacts(r, 180);
   const green = (axis: number, t: number) =>
     defaultGreen(axis, t + (r.overrideUntil > t ? 8 : 0));
-  const people = Array.from({ length: 124 }, (_, i) => {
+  const people = Array.from({ length: 136 }, (_, i) => {
     const axis = i >= 76 ? 0 : i % 2,
       side = i % 4 < 2 ? -1 : 1;
     return {
@@ -38,15 +40,20 @@ export function neighborhood(r: Run) {
       axis,
       side,
       lane:
-        i >= 76
-          ? -480 - (Math.floor((i - 76) / 6) % 8) * 40 + side * 5.76
-          : (i < 20 ? 0 : ((i % 11) - 5) * 40) + side * (6.6 + (i % 3) * 0.31),
+        i >= 124
+          ? -600 + side * 5.56
+          : i >= 76
+            ? -480 - (Math.floor((i - 76) / 6) % 8) * 40 + side * 5.76
+            : (i < 20 ? 0 : ((i % 11) - 5) * 40) +
+              side * (6.6 + (i % 3) * 0.31),
       u:
-        i >= 76
-          ? ((i * 71) % 167) + 12
-          : i < 20
-            ? i * 6 - 34
-            : ((i * 83) % 470) - 235,
+        i >= 124
+          ? 11 + (((i - 124) * 19) % 140)
+          : i >= 76
+            ? ((i * 71) % 167) + 12
+            : i < 20
+              ? i * 6 - 34
+              : ((i * 83) % 470) - 235,
       dir: i % 3 === 0 ? -1 : 1,
       pos: new V(),
       yaw: 0,
@@ -91,7 +98,7 @@ export function neighborhood(r: Run) {
         kiosks.put(X + k * 0.93, 1.72, Z, 0.066, 1.56, 0.07, black);
     }
   kiosks.finish();
-  const palette = [0xe64b36, 0x3671cb, 0x754ba6, 0x3cd2ad, 0xe29821, 0xc2386e];
+  const palette = [0x883b2e, 0x354a67, 0x584058, 0x385a51, 0x9d7837, 0x6d3446];
   function step(dt: number) {
     const s = state(),
       l = s.live;
@@ -143,6 +150,10 @@ export function neighborhood(r: Run) {
         );
       }
     }
+    walk(dt);
+  }
+  function walk(dt: number) {
+    const l = state().live;
     for (const a of people) {
       const { i, axis, lane, dir } = a;
       const x = axis ? a.u : lane,
@@ -150,7 +161,10 @@ export function neighborhood(r: Run) {
       const d = (r.p.x - x) ** 2 + (r.p.z - z) ** 2;
       const crossing = (Math.round((a.u + dir * 9) / 40) * 40 - a.u) * dir;
       const flee =
-        (d < 42 && r.car && l.speed > 3) ||
+        (d < 42 &&
+          r.car &&
+          l.speed > 3 &&
+          (!r.car.root.userData.pedal || d < 12)) ||
         (d < 160 && (r.t - r.blast < 1.4 || r.t - r.horn < 1.4));
       if (flee) {
         a.mode = Behavior.DODGE_FLEE;
@@ -175,7 +189,14 @@ export function neighborhood(r: Run) {
         r.fx(a.pos, run ? "!" : "WHOA!");
         a.shouted = r.t;
       }
-      a.offset = damp(a.offset, run ? a.side * 0.76 : 0, 8, dt);
+      // Pass on the pavement without walking through the line of trees.
+      const walkway = i >= 76 && Math.abs(x + 600) < 8;
+      const offset = walkway
+        ? a.side * (run ? 0.75 : 0.51 + 0.1 * (i % 3))
+        : run
+          ? a.side * 0.76
+          : 0;
+      a.offset = damp(a.offset, offset, 8, dt);
       a.pos.set(x + (axis ? 0 : a.offset), 0, z + (axis ? a.offset : 0));
       a.yaw =
         film || a.mode === Behavior.IDLE_SOCIAL
@@ -190,14 +211,15 @@ export function neighborhood(r: Run) {
       if (Math.abs(a.u) > 199) a.u *= -0.98;
     }
   }
-  const foreground = Array.from({ length: 12 }, (_, i) => {
+  const foreground = Array.from({ length: 16 }, (_, i) => {
     const root = new T.Group();
     r.scene.add(root);
     return {
       root,
       person: -1,
       female: i % 2 === 0,
-      animate: civilian(root, i % 2 === 0),
+      variant: i % 4,
+      animate: civilian(root, i % 2 === 0, false, i % 4 > 1),
     };
   });
   function draw() {
@@ -214,12 +236,15 @@ export function neighborhood(r: Run) {
     for (const a of people) {
       const { i, pos: p, yaw, mode } = a;
       if (r.p.distanceToSquared(p) > 115 ** 2) continue;
+      const pavement = Math.abs(a.u - 40 * Math.round(a.u / 40)) > 8;
+      shoes.put(p.x, p.z, 0.81, 0.99, pavement ? 0.115 : 0.035, yaw, 0.58);
       const col = palette[i % 6],
         film = mode === Behavior.FILM_AND_CHEER,
         run = mode === Behavior.DODGE_FLEE;
       if (p.distanceToSquared(r.p) < 35 ** 2) {
         const slot =
           foreground.find((o) => o.person === i) ??
+          foreground.find((o) => o.person < 0 && o.variant === i % 4) ??
           foreground.find((o) => o.person < 0 && o.female === (i % 2 === 0));
         if (slot) {
           if (slot.person !== i) {
@@ -233,9 +258,9 @@ export function neighborhood(r: Run) {
           const delta = yaw + pi - slot.root.rotation.y;
           slot.root.rotation.y +=
             Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.23;
-          const size = 0.96 + (i % 5) * 0.019;
+          const size = 0.934 + (i % 7) * 0.019;
           slot.root.scale.setScalar(size);
-          slot.root.position.y = 0.97 * size;
+          slot.root.position.y = 0.97 * size + (pavement ? 0.094 : 0);
           if (
             slot.animate(
               true,
@@ -347,6 +372,7 @@ export function neighborhood(r: Run) {
         limbs.put(p.x + 0.25, 1.62, p.z, 0.026, 1, 0.026, black);
       }
     }
+    shoes.finish();
     limbs.finish();
     contour.visible = state().visualMode === "SPIDER_VERSE_NPR";
     contour.count = limbs.mesh.count;
@@ -377,5 +403,5 @@ export function neighborhood(r: Run) {
       }
     signals.finish();
   }
-  return { step, draw };
+  return { step, draw, walk };
 }

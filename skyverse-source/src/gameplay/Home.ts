@@ -81,9 +81,54 @@ export function home(r: Run) {
   sign("WARDROBE", -4, 3.54, -4, 2);
   box(oak, 4, 1.13, -4.47, 4.5, 0.16, 1.61, true);
   for (const x of [2.1, 5.95]) box(trim, x, 0.56, -4.47, 0.22, 1.13, 1.42);
-  box(trim, 4, 1.98, -4.86, 2.66, 1.5, 0.17);
-  sign("AMARA  /  INBOX", 4, 2, -4.765, 2.5);
-  box(0x2e2c36, 4, 1.23, -4, 1.76, 0.05, 0.49);
+  // Voice-note workstation. One cached texture, no live browser overlay.
+  box(0x1a1f27, 4, 1.98, -4.86, 2.42, 1.44, 0.1);
+  const display = document.createElement("canvas");
+  display.width = 1024;
+  display.height = 560;
+  const ctx = display.getContext("2d")!;
+  const bg = ctx.createLinearGradient(0, 0, 1024, 560);
+  bg.addColorStop(0, "#152a3e");
+  bg.addColorStop(1, "#090d1a");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 560);
+  ctx.fillStyle = "#93e6da";
+  ctx.font = "bold 24px monospace";
+  ctx.fillText("INBOX     /    1 NEW", 60, 75);
+  ctx.fillText("07:08", 875, 75);
+  ctx.fillStyle = "#fff3d6";
+  ctx.font = "bold 78px Segoe UI";
+  ctx.fillText("Amara Sen", 54, 204);
+  for (let i = 0; i < 110; i++) {
+    const h =
+      6 +
+      120 *
+        Math.abs(
+          Math.cos(i * 0.164) * Math.sin(i * 38.12) * Math.cos(i * 0.52),
+        );
+    ctx.fillStyle = i < 35 ? "#ffbb54" : "#6a969e";
+    ctx.fillRect(60 + i * 8.25, 337 - h / 2, 5, h);
+  }
+  ctx.fillStyle = "#d3e5ef";
+  ctx.font = "28px monospace";
+  ctx.fillText("VOICE NOTE    /    00:04", 59, 482);
+  const map = new T.CanvasTexture(display);
+  map.colorSpace = T.SRGBColorSpace;
+  part(
+    room,
+    new T.MeshBasicMaterial({ map }),
+    4,
+    2,
+    -4.8,
+    2.32,
+    1.28,
+    1,
+    new T.PlaneGeometry(),
+  );
+  box(0x353a42, 4, 1.23, -4.24, 2.42, 0.05, 1.14);
+  box(0x1f242d, 4, 1.26, -4.42, 2.16, 0.025, 0.59);
+  box(0x4b535a, 4.1, 1.26, -3.91, 0.74, 0.016, 0.36);
+
   for (let i = 0; i < 6; i++)
     box(
       [0xcd5c42, 0x67a595, 0xe1b465][i % 3],

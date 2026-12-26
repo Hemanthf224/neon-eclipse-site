@@ -1,0 +1,89 @@
+import { Run } from "../runtime";
+import "./origin.css";
+
+// Two in-engine shots. Only the renderer samples the street position.
+// The Rapier body, campaign checkpoint and input state stay in the bedroom.
+export function origin(r: Run, renderView: (dt: number) => void) {
+  const plate = document.createElement("section");
+  plate.id = "origin";
+  plate.innerHTML = `<div class="folio">NEON SKYVERSE <b>01</b></div>
+ <div class="where">WESTBANK &nbsp; / &nbsp; 07:08</div>
+ <div class="storytext" aria-live="polite"><small>ACT I &nbsp; / &nbsp; ISHAN VALE</small>
+ <h1>A BITE AND<br/>A <em>BURDEN</em></h1>
+ <p>I used to draw silver lines between the rooftops. I’d imagine catching the last train if it ever fell.</p></div>
+ <button type="button">Begin story &nbsp; ↵</button>`;
+  document.querySelector("main")!.append(plate);
+  const ac = new AbortController();
+  let elapsed = 0,
+    done = false,
+    studio = false;
+  const eye = r.camera,
+    home = r.p.clone(),
+    originalFov = eye.fov;
+  function close() {
+    if (done) return;
+    done = true;
+    plate.remove();
+    ac.abort();
+    eye.fov = originalFov;
+    eye.updateProjectionMatrix();
+    r.keys.clear();
+    r.press.clear();
+  }
+  plate.querySelector("button")!.addEventListener("click", close);
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.code === "Tab")
+        return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    },
+    { signal: ac.signal, capture: true },
+  );
+  return {
+    close,
+    frame(dt: number) {
+      if (done) return false;
+      elapsed += Math.min(dt, 0.065);
+      if (elapsed >= 10) {
+        close();
+        return false;
+      }
+      if (elapsed >= 5 && !studio) {
+        studio = true;
+        plate.classList.add("studio");
+        plate.querySelector(".where")!.textContent = "COPPER ROW  /  07:12";
+        plate.querySelector("small")!.textContent = "AMARA  /  VOICE NOTE";
+        plate.querySelector("h1")!.innerHTML =
+          "FOUR SECONDS<br/><em>EARLY</em>";
+        plate.querySelector("p")!.textContent =
+          "“Ishan, that tag you drew last night? It just turned up on the tunnel camera. Put your headphones on.”";
+      }
+      const t = r.reduced ? 0 : studio ? elapsed - 5 : elapsed;
+      if (studio) {
+        eye.position.set(3.56 + t * 0.13, 117.43, 19.38 - t * 0.1);
+        eye.lookAt(2.91, 116.94, 15.56);
+        eye.fov = 48;
+      } else {
+        eye.position.set(-601.35 + t * 0.26, 3.95 - t * 0.44, 114 - t * 1.75);
+        eye.lookAt(-600.6, 3.52, 74);
+        eye.fov = 60;
+      }
+      eye.updateProjectionMatrix();
+      eye.updateMatrixWorld();
+      if (!studio) {
+        r.p.copy(eye.position);
+        r.indoor = false;
+      }
+      try {
+        renderView(dt);
+      } finally {
+        r.p.copy(home);
+        r.indoor = true;
+      }
+      return true;
+    },
+  };
+}

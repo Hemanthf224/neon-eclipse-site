@@ -153,7 +153,7 @@ export function hud(r: Run) {
     const col = Math.round(r.p.x / 40),
       row = Math.round(r.p.z / 40);
     for (let i = -3; i <= 3; i++) {
-      if (col + i >= -11 && col + i <= 5)
+      if (col + i >= -19 && col + i <= 5)
         a.fillRect((col + i) * 40 - r.p.x - 4, -100, 8, 210);
       if (row + i >= -16 && row + i < 16)
         a.fillRect(-100, (row + i) * 40 - r.p.z - 4, 210, 8);
@@ -209,6 +209,11 @@ export function hud(r: Run) {
     if (now - last < 0.068) return;
     last = now;
     write("speed", Math.round(l.speed * 3.6) + " KM/H   /   ♥ " + r.hp);
+    if (s.vehicle === "BIKE")
+      write(
+        "driveBadge",
+        r.car?.root.userData.pedal ? "Bicycle" : "Motorcycle",
+      );
     if (s.vehicle === "INTERCEPTOR")
       el("driveBadge").textContent = l.hover ? "Hover" : "Interceptor";
     write(
@@ -219,7 +224,11 @@ export function hud(r: Run) {
         l.style +
         " STYLE   ·   " +
         (r.car
-          ? "TURBO"
+          ? r.car.root.userData.pedal
+            ? r.down("KeyW")
+              ? "PEDAL"
+              : "COAST"
+            : "TURBO"
           : r.charge
             ? "CHARGE"
             : r.perch

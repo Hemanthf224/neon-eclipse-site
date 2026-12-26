@@ -927,7 +927,7 @@ export function harbor(r: Run) {
         show(
           "WARDROBE",
           "First day",
-          "Copper Row, 7:12 am. Amara left a voice note on your laptop. Pick an outfit before class.",
+          "First day at the Institute. Mum wants a photo before I go. I need a clean shirt and a minute alone with that recording on my laptop.",
           [
             ["accept", "Keep outfit / E"],
             ["closet", "Change outfit"],
@@ -936,7 +936,7 @@ export function harbor(r: Run) {
       else if (i === 1)
         prompt(
           "Amara Sen",
-          "“Ishan, put headphones on. Listen at four seconds. You know that voice, right? Ask Nira before you take Jo’s car.”",
+          "“Headphones on, Ish. Four seconds in, you hear a train and someone calling your name. I think it’s your mum. Ask her before you take Jo’s car.”",
         );
       else if (i === 2) {
         arrive(new V(-40, 1.12, 68));
@@ -957,17 +957,21 @@ export function harbor(r: Run) {
       if (!i)
         prompt(
           "Dr. Mae Rook",
-          "“A train full of people is caught between two signals. Bring me the coil and bridge. We’ll try to call them back.”",
+          "“The train passed your mural and vanished. The passengers are alive, four seconds ahead of us. Bring me the coil and the bridge. We can still reach them.”",
         );
       else if (i === 3) puzzle();
       else {
-        notify(i === 1 ? "Coil collected" : "Bridge collected");
+        notify(
+          i === 1
+            ? "Coil collected"
+            : "A sting on my wrist. The filament is moving…",
+        );
         advance();
       }
     } else if (n === 3 && !i)
       prompt(
         "A new frequency",
-        "Rook · “Don’t aim at the empty sky. Find a surface the field can hold.” Fit the Threadline prototype?",
+        "A silver thread runs from the bite on my wrist to the ceiling. Rook whispers, “You drew this before it happened.” Fit the Threadline prototype?",
         "fit",
       );
     else if (n === 4 && !i)
@@ -1473,6 +1477,7 @@ export function harbor(r: Run) {
     }
   }
   return {
+    startAtHome: !sandbox && !d.stage && !d.step && r.indoor,
     draw,
     step,
     frame(dt: number) {

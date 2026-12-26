@@ -1,5 +1,7 @@
 [Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
 
+New games open with Act I, A Bite and a Burden. Press Enter or click Begin Story to skip the two opening shots. Walk to the wardrobe, read Amara’s message and leave the apartment. Existing campaign checkpoints resume automatically. Test the opening and checkpoint reload with `node storycheck.cjs` followed by the served URL.
+
 [Ride Westbank](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride) starts on a pedal bicycle with its own save. In the story or free play, cycle O until BICYCLE appears, then B to summon and F to mount. BIKE is the motorcycle. Pedal straight to the Westbank relay, then press E to open Amara’s message and choose Go home to start or resume the campaign. W pedals, A/D steer, Shift boosts, S brakes. Release and press S again at rest to reverse. V switches cameras and F dismounts at low speed. Use Esc for the story. Test with node physics.cjs ride.
 
 Free play uses a separate save. Use Transform or T and M for the six Westbank stops, neighborhood jobs and crossing challenges. Use Esc to go back to the story. For the first-person camera, use O to select BIKE, then B, F and V.
@@ -31,8 +33,8 @@ For the web build set WEB_BUILD=1 in the environment and run vite build --outDir
 Story panel from the supplied Neon Skyverse production pack. Original procedural streets and architecture.
 
 Vinish.Dev models from the local Neon Eclipse art collection under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted scale, materials, poses, animation timing and vehicle transforms.
-- [People](https://vinish.dev/free-3d-models/people) · Casual Man and Business Woman
-- [Sports cars](https://vinish.dev/free-3d-models/sports-cars) · V12 Grand Coupe
+- [People](https://vinish.dev/free-3d-models/people) · Casual Man, Business Woman, Business Man and Casual Woman
+- [Sports cars](https://vinish.dev/free-3d-models/sports-cars) · V12 Grand Coupe and Hypercar
 - [Motorcycles](https://vinish.dev/free-3d-models/motorcycles) · Sport Motorcycle
 
-[Worn asphalt](https://polyhaven.com/a/worn_asphalt) by Poly Haven, CC0. Fictional street posters from the Neon Eclipse project. Preserve attribution when sharing. Library license notices are included in THIRD-PARTY.txt.
+[Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004) by Poly Haven, CC0. [Worn asphalt](https://polyhaven.com/a/worn_asphalt) by Poly Haven, CC0. Fictional street posters from the Neon Eclipse project. Preserve attribution when sharing. Library license notices are included in THIRD-PARTY.txt.

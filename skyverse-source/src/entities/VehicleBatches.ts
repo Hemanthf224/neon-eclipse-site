@@ -31,10 +31,14 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
     });
   }
   const loader = new GLTFLoader();
-  for (const bike of [false, true]) {
+  for (const kind of ["touring", "sport", "motorcycle"]) {
+    const bike = kind === "motorcycle",
+      sport = kind === "sport";
     const url = bike
       ? new URL("../art/sport-motorcycle.glb", import.meta.url).href
-      : new URL("../art/v12-grand-coupe.glb", import.meta.url).href;
+      : sport
+        ? new URL("../art/hypercar.glb", import.meta.url).href
+        : new URL("../art/v12-grand-coupe.glb", import.meta.url).href;
     loader.load(url, (g) => {
       combineFinishes(g.scene);
       const bounds = new T.Box3().setFromObject(g.scene),
@@ -54,16 +58,27 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
         }
       });
       for (const c of cars)
-        if (c.kind === (bike ? "BIKE" : "COUPE")) {
+        if (
+          bike
+            ? c.kind === "BIKE"
+            : sport
+              ? c.kind === "INTERCEPTOR" || c.root.userData.sport
+              : c.kind === "COUPE" && !c.root.userData.sport
+        ) {
           const model = g.scene.clone();
           model.visible = false;
           if (!bike) {
-            const paints = [0x304254, 0x99382e, 0x41595d, 0x535457, 0x777572];
+            const paints = [0x18304b, 0x75221c, 0x22443d, 0x23242b, 0xa8a8a6];
             const finish = paints[cars.indexOf(c) % paints.length];
             model.traverse((o) => {
-              if (o instanceof T.Mesh && o.material.name === "Paint_Black") {
+              if (
+                o instanceof T.Mesh &&
+                /Paint_(Steel_Blue|Lava)/.test(o.material.name)
+              ) {
                 o.material = o.material.clone();
                 o.material.color.set(finish);
+                o.material.roughness = 0.26;
+                o.material.clearcoatRoughness = 0.15;
               }
             });
           }
@@ -87,7 +102,8 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
       if (model) {
         model.visible =
           c.root.visible &&
-          c.root.position.distanceToSquared(camera.position) < 27 ** 2;
+          c.root.position.distanceToSquared(camera.position) <
+            (model.visible ? 39 : 36) ** 2;
         model.rotation.set(0, Math.PI, c.root.children[0].rotation.z);
         for (const wheel of model.userData.axles) {
           wheel.rotation.order = "YXZ";

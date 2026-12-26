@@ -1,3 +1,4 @@
+import { concrete } from "./SurfaceDetail";
 import { frontages } from "./Parcels";
 import * as T from "three";
 import { Batch, Run, pi, V, fixed } from "../runtime";
@@ -51,8 +52,26 @@ function shopAtlas() {
       pane.addColorStop(1, "#141726");
       g.fillStyle = pane;
       g.fillRect(x, 105, 92, 375);
-      g.fillStyle = "#f9d494";
-      g.fillRect(x + 12, 174, 69, 7);
+      // Reflected transoms, recessed pendant lights and shop-specific displays.
+      const glow = g.createRadialGradient(x + 45, 176, 1, x + 45, 176, 67);
+      glow.addColorStop(0, "#ffd699b0");
+      glow.addColorStop(1, "#d8863600");
+      g.fillStyle = glow;
+      g.fillRect(x, 105, 92, 145);
+      g.fillStyle = "#211c19";
+      g.fillRect(x + 44, 106, 2, 63);
+      g.fillStyle = "#ffdfa7";
+      if (n % 2) {
+        g.beginPath();
+        g.ellipse(x + 45, 173, 13, 10, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "#30292a";
+        g.fillRect(x + 31, 159, 28, 11);
+      } else g.fillRect(x + 12, 172, 69, 4);
+      for (let slat = 0; slat < (n % 4) * 4; slat++) {
+        g.fillStyle = "#241e23c9";
+        g.fillRect(x, 107 + slat * 7, 92, 6);
+      }
       for (let y = 0; y < 3; y++) {
         g.fillStyle = "#130f1e";
         g.fillRect(x, 297 + 56 * y, 92, 8);
@@ -66,16 +85,59 @@ function shopAtlas() {
             "#343048",
             "#937861",
           ][(j + n * i + y) % 6];
-          g.fillRect(x + 3 + j * 15, 297 + 56 * y - h, 12, h);
+          const left = x + 3 + j * 15,
+            top = 297 + 56 * y - h;
+          if (n % 3 === 0) {
+            g.fillRect(left, top, 12, h);
+            g.fillStyle = "#eed6ac";
+            g.fillRect(left + 2, top + 4, 7, 2);
+            g.fillStyle = "#0004";
+            g.fillRect(left + 7, top, 4, h);
+          } else {
+            g.fillRect(left + 1, top, 10, h);
+            g.fillRect(left + 4, top - 5, 4, 6);
+            g.fillStyle = "#ffdaab82";
+            g.fillRect(left + 1, top + h * 0.24, 10, h * 0.4);
+            g.fillStyle = "#ffe6bc93";
+            g.fillRect(left + 2, top, 1, h);
+          }
         }
       }
-      g.fillStyle = "#73cfed22";
+      if (i === 0 || i === 4) {
+        const open = i === 0 && n % 3 === 1;
+        g.fillStyle = open ? "#2a1422" : inks[n % 4];
+        g.fillRect(x + 9, 229, 74, 32);
+        g.strokeStyle = open ? "#f68075" : "#f6e2ba";
+        g.strokeRect(x + 11, 231, 70, 28);
+        g.fillStyle = open ? "#ffa092" : "#f6e2ba";
+        g.font = "bold 14px Arial";
+        g.fillText(
+          open ? "OPEN" : i === 4 ? "LOCAL" : "EST. " + (1924 + n * 4),
+          x + 46,
+          250,
+          65,
+        );
+      }
+      const shadow = g.createLinearGradient(x, 0, x + 92, 0);
+      shadow.addColorStop(0, "#0a0911da");
+      shadow.addColorStop(0.23, "#19162020");
+      shadow.addColorStop(0.86, "#23243824");
+      shadow.addColorStop(1, "#0a091189");
+      g.fillStyle = shadow;
+      g.fillRect(x, 104, 92, 374);
+      g.fillStyle = "#73cfed16";
       g.beginPath();
       g.moveTo(x, 388);
       g.lineTo(x + 92, 158);
       g.lineTo(x + 92, 249);
       g.lineTo(x, 479);
       g.fill();
+      g.fillStyle = "#bda58f74";
+      g.fillRect(x + 2, 220, 2, 240);
+      g.fillStyle = "#171722";
+      g.fillRect(x, 444, 92, 36);
+      g.strokeStyle = "#756555";
+      g.strokeRect(x + 5, 451, 82, 21);
       g.fillStyle = "#282431";
       g.fillRect(x, 213, 92, 8);
       g.fillStyle = "#ac9267";
@@ -111,6 +173,7 @@ function shopAtlas() {
 }
 function masonry() {
   return new T.ShaderMaterial({
+    uniforms: { patinaMap: { value: concrete() } },
     vertexShader: `varying vec2 bay;varying vec3 wall;varying vec3 sight;varying float address;
  void main(){
  vec4 p=instanceMatrix*vec4(position,1.);
@@ -120,7 +183,7 @@ function masonry() {
  bay=uv*vec2(round(length(instanceMatrix[0].xyz)/2.66),max(2.,round(length(instanceMatrix[1].xyz)/3.28)));
  wall=instanceColor;address=dot(instanceMatrix[3].xz,vec2(1.73,3.61));
  gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader: `varying vec2 bay;varying vec3 wall;varying vec3 sight;varying float address;
+    fragmentShader: `uniform sampler2D patinaMap;varying vec2 bay;varying vec3 wall;varying vec3 sight;varying float address;
  float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
  void main(){
  vec2 f=fract(bay)-.5,id=floor(bay);
@@ -137,13 +200,19 @@ function masonry() {
  float fleck=hash(floor(bay*vec2(197.,213.))+address);
  float rain=hash(vec2(floor(bay.x*41.),address));
  float soot=1.-smoothstep(.36,.52,absF.x);
- float ageing=.88+.17*fleck+.08*rain;
+ vec2 stoneUV=bay*vec2(.71,1.08)+fract(address)*11.;
+ vec3 stains=texture2D(patinaMap,stoneUV*.22).rgb;
+ float rough=texture2D(patinaMap,stoneUV).g;
+ float ageing=(.58+.48*rough+.1*fleck+.067*rain)*(.65+.57*stains.g);
  float patina=hash(floor(course)+address);
  vec3 brick=mix(wall,vec3(dot(wall,vec3(.26,.62,.12))),.22);
  vec3 rgb=brick*(.68+.39*patina)*ageing;
  rgb=mix(rgb,stone?brick*.52:vec3(.204,.163,.13),lines*.74);
  rgb*=.69+.31*smoothstep(0.,.072,fract(course.y));
- rgb=mix(.86*brick,rgb,nearBrick)*orientation*bounce;
+ rgb=mix(.86*brick*ageing,rgb,nearBrick)*orientation*bounce;
+ rgb*=mix(.69,1.,smoothstep(0.,.08,.5-absF.x));
+ // Faint streaks and recessed window heads below each projecting sill.
+ rgb*=1.-.25*smoothstep(.34,.43,f.y)*(1.-smoothstep(.31,.38,absF.x));
  rgb*=1.-.26*(1.-soot)*rain-.21*smoothstep(.34,.49,f.y);
  rgb*=.84+.16*smoothstep(.0,.042,fract(bay.y));
  rgb*=.84+.16*smoothstep(.0,.16,.5-absF.x);
@@ -177,15 +246,20 @@ function masonry() {
      float horizon=smoothstep(-.2,.7,-ray.y+.15*f.y);
      vec3 reflection=mix(vec3(.047,.052,.054),vec3(.31,.39,.46),horizon);
      float opposite=step(.5,fract(ray.x*1.9+address+f.x*.13));
+     vec2 building=fract(vec2(ray.x*1.26,ray.y*1.52)+f*.093+vec2(address,.3));
+     float opening=step(.17,building.x)*step(building.x,.83)*step(.12,building.y)*step(building.y,.82);
+     reflection=mix(reflection,vec3(.071,.084,.094),opening*.74);
+     reflection*=.78+.36*rough;
      reflection*=.58+.42*opposite;
-     glass=mix(glass,reflection,.18+.43*smoothstep(.1,1.8,length(ray)));
+     glass=mix(glass,reflection,.22+.52*smoothstep(.1,1.8,length(ray)));
+     if(seed>.65 && abs(pane.x)>.133+seed*.051)glass+=vec3(.092,.086,.075)*(.61+.39*sin(pane.x*121.));
      rgb=glass*(.38+.62*smoothstep(.0,.051,min(.29-absF.x,.35-absF.y)));
      if(absF.x>.267||absF.y>.328||abs(f.y-.024)<.016||(panel>.5&&absF.x<.009))rgb=vec3(.017,.021,.027);
    }else rgb*=.55;
  }
  if(f.y<-.424)rgb*=.61;
  float haze=smoothstep(47.,227.,length(sight));
- gl_FragColor=vec4(mix(rgb,vec3(.33,.358,.397),haze*.9),1.);
+ gl_FragColor=vec4(mix(rgb,vec3(.255,.293,.346),haze*.9),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
@@ -204,20 +278,30 @@ export function avenues(r: Run, blocks: Batch) {
   const trimMaterial = new T.MeshLambertMaterial();
   // Project the ground-floor coursing in metres, independently of bay width.
   trimMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.patinaMap = { value: concrete() };
     shader.vertexShader =
       "varying vec3 brickPoint;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
       vec3 extent=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-      brickPoint=vec3(position.xy*extent.xy,extent.y>4.35&&extent.y<4.4&&extent.x>6.?1.:0.);`,
+      brickPoint=vec3(position.xy*extent.xy,extent.y>4.35&&extent.y<4.4&&extent.x>6.?1.:abs(extent.y-1.95)<.001&&abs(extent.x-1.26)<.001?2.:0.);`,
       );
     shader.fragmentShader =
-      "varying vec3 brickPoint;\n" +
+      "uniform sampler2D patinaMap; varying vec3 brickPoint;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-      if(brickPoint.z>.5){
+      if(brickPoint.z>1.5){
+        vec2 uv=brickPoint.xy;
+        vec2 facing=normalize(vViewPosition).xy;
+        vec2 reflected=fract(facing*vec2(6.,10.)+uv*.091);
+        float pane=step(.22,reflected.x)*step(.19,reflected.y);
+        float interior=.54+.31*step(.49,fract(uv.y*21.));
+        vec3 sky=mix(vec3(.042,.055,.066),vec3(.26,.29,.31),smoothstep(-.28,.83,uv.y));
+        diffuseColor.rgb=sky*(1.-pane*.42)*interior;
+        diffuseColor.rgb*=.42+.58*smoothstep(.0,.12,min(.63-abs(uv.x),.98-abs(uv.y)));
+      }else if(brickPoint.z>.5){
         vec2 course=brickPoint.xy*vec2(4.3,13.);
         course.x+=.5*mod(floor(course.y),2.);
         vec2 edges=abs(fract(course)-.5);
@@ -225,13 +309,24 @@ export function avenues(r: Run, blocks: Batch) {
         float pore=fract(dot(floor(brickPoint.xy*160.),vec2(.718,.573)));
         float grout=smoothstep(.434,.497,max(edges.x,edges.y));
         float nearWall=1.-smoothstep(.46,1.1,fwidth(course.y));
-        vec3 fired=diffuseColor.rgb*(.71+.39*tone+.12*pore);
+        vec2 uv=brickPoint.xy*.38;
+        vec3 weather=texture2D(patinaMap,uv*.27).rgb;
+        vec3 fired=diffuseColor.rgb*(.68+.48*tone+.08*pore);
+        fired*=.57+.75*texture2D(patinaMap,uv).rgb;
+        diffuseColor.rgb*=.52+.8*weather;
+        fired*=.52+.8*weather;
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(fired,vec3(.245,.21,.17),.62*grout),nearWall);
-        diffuseColor.rgb*=.64+.36*smoothstep(-2.18,-1.42,brickPoint.y);
+        float windowDist=abs(abs(brickPoint.x)-2.46);
+        float ambient=smoothstep(.57,1.,windowDist)+smoothstep(.86,1.33,abs(brickPoint.y-.29));
+        diffuseColor.rgb*=.62+.38*min(1.,ambient);
+        diffuseColor.rgb*=.44+.56*smoothstep(-2.18,-1.15,brickPoint.y);
+        diffuseColor.rgb*=1.-.38*smoothstep(1.74,2.19,brickPoint.y);
+      }else{
+        diffuseColor.rgb*=.59+.69*texture2D(patinaMap,brickPoint.xy*.66).g;
       }`,
       );
   };
-  const ornament = new Batch(r.scene, 60000, undefined, trimMaterial);
+  const ornament = new Batch(r.scene, 82000, undefined, trimMaterial);
   ornament.mesh.receiveShadow = true;
   const roofs = new Batch(r.scene, 33000);
   const lots: Lot[] = [];
@@ -454,9 +549,39 @@ export function avenues(r: Run, blocks: Batch) {
             face(1.92, u + 0.14, 0.065, 0.24, 0.085, 0xcf995a, 0.71);
             face(3.24, u, 1.71, 0.22, 0.1, 0x31434c, 0.6);
             face(2.19, u, l - 0.06, 4.38, 0.19, stone[id % 8], 0.28);
-            face(2.21, u, 1.96, 2.72, 0.25, 0x382324, 0.48);
+            face(
+              2.21,
+              u,
+              1.96,
+              2.72,
+              0.25,
+              [0x382324, 0x263a32, 0x283640, 0x68382b][id % 4],
+              0.48,
+            );
             for (const sign of [-1, 1]) {
               face(2.48, u + sign * 2.46, 1.26, 1.95, 0.23, 0x495760, 0.48);
+              for (let post = -3; post <= 3; post++)
+                face(
+                  1.77,
+                  u + sign * 2.46 + post * 0.174,
+                  0.022,
+                  0.65,
+                  0.027,
+                  0x191e21,
+                  0.766,
+                );
+              face(2.09, u + sign * 2.46, 1.31, 0.04, 0.052, 0x20211f, 0.765);
+              face(0.55, u + sign * 2.45, 1.12, 0.51, 0.12, 0x21272b, 0.429);
+              for (let vent = -2; vent <= 2; vent++)
+                face(
+                  0.55 + vent * 0.092,
+                  u + sign * 2.45,
+                  1.06,
+                  0.035,
+                  0.07,
+                  0x494440,
+                  0.503,
+                );
               face(2.52, u + sign * 2.46, 1.28, 0.06, 0.28, 0xbda58a, 0.54);
               face(2.24, u + sign * 1.06, 0.21, 2.94, 0.27, 0xc49977, 0.56);
               face(1.36, u + sign * 1.12, 0.061, 0.08, 2.32, 0x151b21, 1.52);
@@ -518,6 +643,33 @@ export function avenues(r: Run, blocks: Batch) {
         for (const y of [4.4, h - 0.72, h - 0.22]) {
           face(y, 0, span + 0.12, 0.24, 0.68, 0xb99171, 0.29);
           face(y - 0.16, 0, span, 0.082, 0.55, 0x362126, 0.245);
+        }
+        if (across && Math.abs(x + 600) === 20) {
+          const floors = Math.round((h - 4.4) / 3.28),
+            story = (h - 4.4) / floors;
+          const lintel = [0xb2a18c, 0x897263, 0xbcb099, 0x805845][id % 4];
+          for (let j = 0; j < Math.min(6, floors); j++) {
+            for (let bay = 0; bay < baysUp; bay++) {
+              const u = span * ((bay + 0.5) / baysUp - 0.5),
+                cy = 4.4 + story * (j + 0.5);
+              face(cy - 0.36 * story, u, 1.93, 0.108, 0.34, lintel, 0.18);
+              face(cy + 0.36 * story, u, 1.86, 0.146, 0.23, lintel, 0.13);
+              if (id % 3 !== 0)
+                for (const sign of [-1, 1])
+                  face(
+                    cy,
+                    u + 0.786 * sign,
+                    0.089,
+                    0.703 * story,
+                    0.17,
+                    lintel,
+                    0.095,
+                  );
+            }
+          }
+          if (id % 2)
+            for (let n = 0; n < 16; n++)
+              face(h - 0.468, (n - 7.5) * 0.48, 0.14, 0.33, 0.51, lintel, 0.35);
         }
         if (across && (id + k) % 3 === 0) {
           const floors = Math.round((h - 4.4) / 3.28),

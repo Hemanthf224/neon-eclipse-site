@@ -1,5 +1,6 @@
 import { autumn } from "./Autumn";
 import { garden } from "./Garden";
+import { paving } from "./SurfaceDetail";
 import { viewPages } from "./ViewPages";
 import { parcels } from "./Parcels";
 import { avenues } from "./Avenue";
@@ -164,10 +165,11 @@ export function city(r: Run) {
   // A marking needs only the upper face. Keep the same painted footprint.
   blocks.mesh.castShadow = true;
   blocks.mesh.renderOrder = -50;
-  const plant = garden(r),
-    fall = autumn(r);
+  const fall = autumn(r),
+    plant = garden(r, fall.addTree);
   blocks.mesh.receiveShadow = true;
-  const paint = new Batch(S, 53000, new T.PlaneGeometry());
+  const paint = new Batch(S, 53000, new T.PlaneGeometry(), paving(true));
+  paint.mesh.receiveShadow = true;
   const stripeRoad = (
     x: number,
     y: number,

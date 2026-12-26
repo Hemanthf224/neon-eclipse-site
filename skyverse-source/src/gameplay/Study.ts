@@ -2,6 +2,17 @@ import * as T from "three";
 import { Batch, group, part, basic, pi } from "../runtime";
 export function study(room: T.Group) {
   const b = new Batch(room, 440);
+  for (let i = 0; i < 14; i++)
+    for (let j = 0; j < 4; j++)
+      b.put(
+        3.02 + i * 0.15,
+        1.286,
+        -4.62 + j * 0.135,
+        0.136,
+        0.024,
+        0.115,
+        i === 13 && j === 2 ? 0xd58b45 : 0x383d46,
+      );
   const pot = new Batch(room, 40, new T.CylinderGeometry(1, 0.78, 1, 12));
   const petals = new Batch(room, 300, new T.IcosahedronGeometry(1, 0));
   for (const x of [-2.4, 2.26, 4.35, 6.12]) {
@@ -92,6 +103,94 @@ export function study(room: T.Group) {
         j * 0.3,
       );
   }
+  // Ishan’s listening station and the hand-drawn signature from the tunnel.
+  const band = new T.MeshStandardMaterial({
+    color: 0x273034,
+    roughness: 0.43,
+    metalness: 0.48,
+  });
+  const cushions = new T.MeshStandardMaterial({
+    color: 0x191a1e,
+    roughness: 0.85,
+  });
+  part(
+    room,
+    band,
+    2.65,
+    1.54,
+    -3.93,
+    1,
+    1,
+    1,
+    new T.TorusGeometry(0.265, 0.028, 8, 32, Math.PI),
+  );
+  for (const dir of [-1, 1]) {
+    part(room, band, 2.65 + dir * 0.265, 1.48, -3.93, 0.04, 0.17, 0.055);
+    part(
+      room,
+      cushions,
+      2.65 + dir * 0.24,
+      1.36,
+      -3.93,
+      0.103,
+      0.16,
+      0.132,
+      new T.SphereGeometry(1, 16, 10),
+    );
+    part(
+      room,
+      basic(0xf7a349),
+      2.65 + dir * 0.307,
+      1.36,
+      -3.93,
+      0.086,
+      0.107,
+      0.093,
+      new T.SphereGeometry(1, 16, 10),
+    );
+  }
+  const page = document.createElement("canvas");
+  page.width = 512;
+  page.height = 330;
+  const c = page.getContext("2d")!;
+  c.fillStyle = "#efd19e";
+  c.fillRect(0, 0, 512, 330);
+  c.fillStyle = "#715842";
+  c.font = "bold 20px monospace";
+  c.fillText("TUNNEL 06    /    I. VALE", 40, 305);
+  for (let i = 0; i < 17; i++) {
+    let height = 60 + Math.sin(i * 17) * 41;
+    c.fillStyle = "#41434a";
+    c.fillRect(29 + i * 27, 257 - height, 25, height);
+  }
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  for (const [width, color] of [
+    [33, "#101925"],
+    [20, "#dd5936"],
+    [6, "#ffe9ba"],
+  ] as const) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke(
+      new Path2D(
+        "M44 146 L210 47 L160 212 L294 45 L231 212 L441 56 L382 143 L444 151 L224 221 L148 168 L45 204",
+      ),
+    );
+  }
+  const map = new T.CanvasTexture(page);
+  map.colorSpace = T.SRGBColorSpace;
+  part(
+    room,
+    new T.MeshBasicMaterial({ map }),
+    5.68,
+    2.56,
+    -4.97,
+    1.52,
+    0.98,
+    1,
+    new T.PlaneGeometry(),
+  ).rotation.z = 0.075;
   b.finish();
   petals.finish();
   pot.finish();

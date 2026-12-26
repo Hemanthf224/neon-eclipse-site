@@ -16,6 +16,7 @@
   white-space: nowrap;
 }
 #cycleRadio:disabled {
+  opacity: 1;
   border-color: #ffffff38;
   cursor: default;
   pointer-events: none;
@@ -29,7 +30,22 @@ body.riding #chapter,
 body.riding #guide,
 body.riding .nav div,
 body.riding #fps {
-  display: none !important;
+  /* Keep font runs and layout ready for V. Paint once on entry so the first
+     camera switch never needs to rasterize the entire overlay from scratch. */
+  opacity: 0;
+  animation: prepareChaseHUD 0.55s step-end 1;
+  pointer-events: none !important;
+}
+body.riding #interface .bottom button {
+  pointer-events: none;
+}
+@keyframes prepareChaseHUD {
+  from {
+    opacity: 0.004;
+  }
+  to {
+    opacity: 0;
+  }
 }
 body.riding #interface .nav {
   left: 18px;

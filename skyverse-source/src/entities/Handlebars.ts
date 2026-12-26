@@ -168,8 +168,13 @@ export function handlebars(r: Run) {
     brake = 0,
     prev = 0;
   return (visible: boolean) => {
-    if (root.visible !== visible)
+    if (root.visible !== visible) {
       document.body.classList.toggle("riding", visible);
+      for (const item of document.querySelectorAll<HTMLElement>(
+        "#interface .bottom,#transform",
+      ))
+        item.inert = visible;
+    }
     root.visible = visible;
     if (!visible || !r.car) return;
     const c = r.camera,
@@ -191,7 +196,7 @@ export function handlebars(r: Run) {
       .add(c.position);
     root.rotateY(-r.car.steer * 0.16);
     root.rotateZ(-r.car.steer * 0.095 + effort * 0.019 * Math.sin(phase));
-    root.scale.setScalar(Math.min(1, c.aspect * 1.08));
+    root.scale.setScalar(Math.min(0.95, c.aspect * 1.03));
     if (mph === last) return;
     last = mph;
     ctx.fillStyle = "#081521";
