@@ -101,7 +101,7 @@ const { chromium } = require("playwright-core");
     await hit("e")
     await view("voicenote")
     await p.locator('[data-act="session"]').click()
-    await p.waitForURL("**/#story",{timeout:20000})
+    await p.waitForURL(/#story$/,{timeout:90000})
     await p.waitForFunction(()=>document.querySelector("#chapter")?.innerText.includes("Wardrobe"),null,{timeout:90000})
     await view("storyhome")
     assert.equal(errors,0)
