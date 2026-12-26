@@ -23,3 +23,8 @@ With Node.js and npm installed, run `npm ci` in `source/`. Run `node site-build.
 ## Notes
 
 Browser saves are scoped to the browser profile and origin, so local saves may not appear on the deployed site. Performance varies by hardware; use the in-game render setting if needed. See the license notices in `source/` for bundled dependencies.
+## Neon Skyverse
+
+[Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
+
+[Source and controls](skyverse-source/)

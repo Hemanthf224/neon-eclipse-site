@@ -1,0 +1,251 @@
+import { outfit } from "../entities/Identity";
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { Run, state, add, V } from "../runtime";
+import { createMaps } from "./ProceduralTextures";
+import { presets } from "../store/gameStore";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+const loader = new GLTFLoader(),
+  models = new Map<string, Promise<GLTF>>();
+function shared(url: string) {
+  if (!models.has(url)) models.set(url, loader.loadAsync(url));
+  return models.get(url)!;
+}
+export function civilian(parent: T.Group, female = false, ishan = false) {
+  let actor: T.Group | undefined,
+    mixer: T.AnimationMixer,
+    actions: T.AnimationAction[] = [],
+    last = 0,
+    gait = 0,
+    lean = 0,
+    turn = 0,
+    owner = -1;
+  let head: T.Object3D | undefined,
+    upper: T.Object3D | undefined,
+    fore: T.Object3D | undefined,
+    shirt: T.MeshStandardMaterial | undefined;
+  const headBase = new T.Quaternion(),
+    shoulder = new T.Quaternion(),
+    elbow = new T.Quaternion();
+  const dyes = [0x37516a, 0x643348, 0x344846, 0x875032, 0x454159, 0x1c2736];
+  shared(
+    female
+      ? new URL("../art/business-woman.glb", import.meta.url).href
+      : new URL("../art/casual-man.glb", import.meta.url).href,
+  ).then((g) => {
+    actor = clone(g.scene) as T.Group;
+    const bounds = new T.Box3().setFromObject(actor),
+      scale = (female ? 1.76 : 1.91) / (bounds.max.y - bounds.min.y);
+    actor.scale.setScalar(scale);
+    actor.position.y = -0.97 - bounds.min.y * scale;
+    actor.rotation.y = Math.PI;
+    actor.visible = false;
+    parent.add(actor);
+    if (ishan) outfit(actor);
+    mixer = new T.AnimationMixer(actor);
+    actions = g.animations.map((a) => mixer.clipAction(a).play());
+    actor.traverse((o) => {
+      o.castShadow = true;
+      if (o.name === "Head") head = o;
+      if (o.name === "UpperArm_R") upper = o;
+      if (o.name === "LowerArm_R") fore = o;
+      const mesh = o as T.SkinnedMesh;
+      if (!mesh.isSkinnedMesh) return;
+      const source = mesh.material as T.MeshStandardMaterial;
+      if (/Tee_Navy|Suit_Navy/.test(source.name)) {
+        shirt = source.clone();
+        shirt.color.set(0x24656b);
+        mesh.material = shirt;
+      }
+      if (/Skin|Face/.test(source.name)) {
+        source.roughness = 0.61;
+        source.metalness = 0;
+      }
+      if (source.map) source.map.anisotropy = Math.min(8, 4);
+    });
+  });
+  return (
+    visible: boolean,
+    t: number,
+    move: number,
+    person = -1,
+    filming = false,
+    facing = 0,
+    airborne = false,
+  ) => {
+    if (!actor) return false;
+    if (actor.visible) {
+      head?.quaternion.copy(headBase);
+      upper?.quaternion.copy(shoulder);
+      fore?.quaternion.copy(elbow);
+    }
+    actor.matrixWorldAutoUpdate = visible;
+    actor.visible = visible;
+    if (visible) {
+      const dt = T.MathUtils.clamp(t - last, 0, 0.06);
+      if (person !== owner) {
+        owner = person;
+        if (shirt) shirt.color.set(dyes[person % dyes.length]);
+        mixer.setTime((person * 0.37) % 1.4);
+        gait = move;
+        turn = 0;
+      }
+      gait = T.MathUtils.damp(gait, move, 11, dt);
+      lean = T.MathUtils.damp(lean, airborne ? 0.19 : 0, 10, dt);
+      turn = T.MathUtils.damp(turn, facing, 9, dt);
+      const sprint = Math.max(0, gait * 2 - 1);
+      actions[0].weight = 1 - Math.min(1, gait * 2);
+      actions[1].weight = 1 - actions[0].weight - sprint;
+      actions[2].weight = sprint;
+      actor.rotation.x = lean;
+      mixer.update(dt * (airborne ? 0.26 : 1 + 0.16 * sprint));
+      if (head) {
+        headBase.copy(head.quaternion);
+        head.rotateY(turn + 0.075 * Math.sin(t * 1.36 + person));
+      }
+      if (upper && fore) {
+        shoulder.copy(upper.quaternion);
+        elbow.copy(fore.quaternion);
+        if (filming) {
+          upper.rotateX(-1.12);
+          fore.rotateX(-0.75);
+        }
+      }
+    }
+    last = t;
+    return visible;
+  };
+}
+export function cloth(r: Run) {
+  const { maps } = createMaps(r.gl, 4, 512);
+  for (const map of Object.values(maps)) map?.repeat.set(2, 2);
+  return new T.MeshPhysicalMaterial({
+    normalMap: maps.normalMap,
+    roughnessMap: maps.roughnessMap,
+    aoMap: maps.aoMap,
+    normalScale: new T.Vector2(0.48, 0.48),
+    sheen: 0.54,
+    sheenColor: 0x98c8ff,
+    metalness: 0.19,
+  });
+}
+export function atmosphere(r: Run) {
+  const s = r.scene,
+    sun = s.getObjectByName("key") as T.DirectionalLight;
+  s.add(sun.target);
+  sun.castShadow = true;
+  r.gl.shadowMap.enabled = true;
+  r.gl.shadowMap.type = T.PCFShadowMap;
+  Object.assign(sun.shadow.camera, {
+    left: -32,
+    right: 32,
+    top: 32,
+    bottom: -32,
+    near: 1,
+    far: 155,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.bias = -0.00025;
+  const sky = document.createElement("canvas");
+  sky.width = 512;
+  sky.height = 256;
+  const c = sky.getContext("2d")!,
+    g = c.createLinearGradient(0, 0, 0, 256);
+  ["#1b2449", "#556482", "#ccdbff", "#363f61", "#171527"].forEach((color, i) =>
+    g.addColorStop(i / 4, color),
+  );
+  c.fillStyle = g;
+  c.fillRect(0, 0, 512, 256);
+  for (let j = 0; j < 55; j++) {
+    c.fillStyle = ["#afffff", "#ff2674", "#f9bc68"][j % 3];
+    c.fillRect((j * 53) % 512, 80 + (j % 48), 5, 42);
+  }
+  const env = new T.CanvasTexture(sky);
+  env.mapping = T.EquirectangularReflectionMapping;
+  env.colorSpace = T.SRGBColorSpace;
+  s.environment = env;
+  s.environmentIntensity = 0.55;
+  const lights = [
+    add(s, new T.PointLight(0x00e4ff, 96, 18, 2)),
+    add(s, new T.PointLight(0xff1758, 98, 18, 2)),
+  ];
+  const ad = new T.TextureLoader().load(
+    new URL("../art/ads.png", import.meta.url).href,
+  );
+  ad.colorSpace = T.SRGBColorSpace;
+  const boards = new T.InstancedMesh(
+    new T.PlaneGeometry(9, 13),
+    new T.MeshBasicMaterial({ map: ad, color: new T.Color(1.7, 1.7, 1.7) }),
+    32,
+  );
+  const obj = new T.Object3D();
+  for (let i = 0; i < 32; i++) {
+    const side = i % 2 ? 1 : -1;
+    obj.position.set(side * 7.87, 14, 60 - Math.floor(i / 2) * 40);
+    obj.rotation.y = (-side * Math.PI) / 2;
+    obj.updateMatrix();
+    boards.setMatrixAt(i, obj.matrix);
+  }
+  s.add(boards);
+  const sea = add(
+    s,
+    new T.Mesh(
+      new T.PlaneGeometry(150, 860, 48, 210),
+      new T.ShaderMaterial({
+        uniforms: { time: { value: 0 } },
+        vertexShader: `uniform float time;varying vec3 wp;void main(){vec3 p=position;float u=p.x*.6+p.y*.33+time,v=p.y*.9-time*1.2;p.z=.16*sin(u)+.085*sin(v);p.x+=.11*cos(u);wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+        fragmentShader: `varying vec3 wp;void main(){vec3 N=normalize(cross(dFdx(wp),dFdy(wp))),V=normalize(cameraPosition-wp);float f=pow(1.-abs(dot(N,V)),3.);vec3 c=mix(vec3(.006,.041,.09),vec3(.15,.36,.51),f);c+=vec3(.92,.07,.29)*pow(max(0.,cos(wp.z*.12+N.z*13.)),16.)*f;c+=.46*(1.-smoothstep(212.,214.,wp.x+wp.y));gl_FragColor=vec4(c,1.);}`,
+      }),
+    ),
+    287,
+    -1.15,
+    0,
+  );
+  sea.rotation.x = -Math.PI / 2;
+  const follow = new V();
+  let lastSize = 0;
+  return (dt: number) => {
+    const st = state(),
+      size = presets[st.preset].shadow;
+    if (size !== lastSize) {
+      lastSize = size;
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    // Quantize the light origin to suppress sub-pixel shimmer while moving.
+    const step = 64 / size;
+    follow.set(
+      Math.round(r.p.x / step) * step,
+      Math.round(r.p.y / step) * step,
+      Math.round(r.p.z / step) * step,
+    );
+    sun.position.copy(follow).add(offset);
+    sun.target.position.copy(follow);
+    const night = st.weather === "CYBER_RAIN_NIGHT";
+    sun.intensity = T.MathUtils.damp(
+      sun.intensity,
+      night ? 1.35 : st.weather === "CLEAR_NIGHT_NEON" ? 1.9 : 3.5,
+      2,
+      dt,
+    );
+    lights[0].position.set(Math.round(r.p.x / 40) * 40 - 6, 4, r.p.z - 6);
+    lights[1].position.set(Math.round(r.p.x / 40) * 40 + 6, 4, r.p.z + 2);
+    if (r.indoor) {
+      lights[0].position.set(-3, 118.6, 20);
+      lights[1].position.set(3, 118.6, 20);
+      lights[0].color.set(0xffc379);
+      lights[1].color.set(0xffdfa8);
+    } else {
+      lights[0].color.set(0x00e4ff);
+      lights[1].color.set(0xff1758);
+    }
+    sea.material.uniforms.time.value = r.t;
+    boards.material.color.setScalar(
+      r.glitchUntil > r.t ? 2 + Math.sin(r.t * 74) * 1.8 : 1.45,
+    );
+  };
+}
+const offset = new V(32, 54, 18);

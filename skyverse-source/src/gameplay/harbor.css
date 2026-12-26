@@ -1,0 +1,119 @@
+#chapter,
+#panel article,
+#racehud {
+  font:
+    600 calc(14px * var(--text, 1))/1.48 "Segoe UI",
+    sans-serif;
+  color: #fff4dd;
+  background: #0d1728ec;
+  border: 1px solid #849ca852;
+  border-left: 4px solid #ffad64;
+  box-shadow: 0 9px 24px #0004;
+}
+#chapter {
+  position: absolute;
+  left: 2%;
+  top: 25%;
+  padding: 10px 16px;
+  max-width: min(30vw, 310px);
+  pointer-events: none;
+}
+#chapter b,
+#panel small {
+  font: 800 12px monospace;
+  letter-spacing: 1px;
+  color: #ffc783;
+  text-transform: uppercase;
+}
+#chapter small {
+  color: #91e7e2;
+  font-weight: 600;
+}
+#guide {
+  position: absolute;
+  font: 32px sans-serif;
+  transform: translate(-50%, -50%);
+  color: #ffe993;
+  text-shadow: 1px 1px 3px #060318;
+  pointer-events: none;
+}
+#panel:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #090d1f99;
+  z-index: 60;
+}
+#panel article {
+  width: min(640px, 91vw);
+  padding: 24px 30px;
+  max-height: 91vh;
+  overflow: auto;
+}
+#panel h2 {
+  font: italic 900 clamp(24px, 4vw, 42px)/1.1 "Segoe UI";
+  margin: 10px 0 0;
+  letter-spacing: -0.03em;
+}
+#panel p {
+  color: #d2ddec;
+}
+#panel label {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+#panel input {
+  accent-color: #62ffca;
+}
+#panel nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+#panel button {
+  padding: 9px 12px;
+  background: #24304b;
+  color: #f7fbff;
+  font-size: 12px;
+  border: 1px solid #54677a;
+}
+#panel button:first-child,
+#panel button:hover {
+  background: #6ef3da;
+  color: #101828;
+}
+#streetmap {
+  width: 100%;
+}
+#racehud {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  transform: translateX(-50%);
+  padding: 15px 24px;
+  white-space: nowrap;
+}
+.racing #racehud {
+  display: block;
+}
+.racing #chapter,
+.racing #guide,
+.racing #interface,
+.racing #scan,
+.racing #bracket {
+  display: none !important;
+}
+@media (max-width: 850px) {
+  #chapter {
+    font-size: 11px;
+    top: 29%;
+  }
+  .bottom button {
+    font-size: 10px !important;
+    padding: 5px !important;
+  }
+}
