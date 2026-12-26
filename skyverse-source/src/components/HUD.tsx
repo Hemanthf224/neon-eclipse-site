@@ -260,13 +260,15 @@ export function hud(r: Run) {
           ? "AIR ×" + r.trickChain + "  +" + 200 * r.trickChain
           : r.t - r.wallKick < 0.52
             ? "WALL KICK"
-            : r.flowUntil > r.t
-              ? "CLEAN CATCH   +150"
-              : l.swinging && r.arcChain > 1
-                ? "↗  " + r.arcChain + "  LINKED"
-                : r.t - r.releasedAt < 0.75
-                  ? "↗  LAUNCH  /  " + Math.round(l.speed * 3.6) + " KM/H"
-                  : "",
+            : r.releaseBonusUntil > r.t && !l.swinging
+              ? "CLEAN RELEASE   +100"
+              : r.flowUntil > r.t
+                ? "CLEAN CATCH   +150"
+                : l.swinging && r.arcChain > 1
+                  ? "↗  " + r.arcChain + "  LINKED"
+                  : r.t - r.releasedAt < 0.75
+                    ? "↗  LAUNCH  /  " + Math.round(l.speed * 3.6) + " KM/H"
+                    : "",
     );
     write(
       "message",

@@ -114,6 +114,8 @@ const { chromium } = require("playwright-core");
     await hit("e");
     await go();
     await hit("e");
+    await view("mural");
+    await act("mint");
     await go();
     await hit("e");
     await view("puzzle");

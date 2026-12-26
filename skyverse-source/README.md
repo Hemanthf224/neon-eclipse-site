@@ -1,5 +1,7 @@
 [Play the story](https://hemanthf224.github.io/neon-eclipse-site/skyverse/) · [Start in Brooklyn](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#free)
 
+In chapter 3, take the paint kit and use E at the wall to paint your tunnel mark. Choose Copper or Mint to customize the first suit. Finish the circuit and press T after fitting the prototype. For an on-foot launch, jump then hold W and right mouse. Use A or D to bias the next anchor. Release on the upswing, or press Space for a vault. Run `node firstact.cjs <served-url>` in an isolated test profile to check this route.
+
 New games open with Act I, A Bite and a Burden. Press Enter or click Begin Story to skip the two opening shots. Walk to the wardrobe, read Amara’s message and leave the apartment. Existing campaign checkpoints resume automatically. Test the opening and checkpoint reload with `node storycheck.cjs` followed by the served URL.
 
 [Ride Westbank](https://hemanthf224.github.io/neon-eclipse-site/skyverse/#ride) starts on a pedal bicycle with its own save. In the story or free play, cycle O until BICYCLE appears, then B to summon and F to mount. BIKE is the motorcycle. Pedal straight to the Westbank relay, then press E to open Amara’s message and choose Go home to start or resume the campaign. W pedals, A/D steer, Shift boosts, S brakes. Release and press S again at rest to reverse. V switches cameras and F dismounts at low speed. Use Esc for the story. Test with node physics.cjs ride.
@@ -30,6 +32,8 @@ In the local project with dependencies present, run `npm run dev`. For an offlin
 For the web build set WEB_BUILD=1 in the environment and run vite build --outDir web using the project Vite executable. Serve the web folder over HTTP. Run node physics.cjs against that local build and node brooklyn.cjs with the hosted URL ending in a slash to test the site.
 
 ## Art credits
+The storefront, pavement and residential window atlases are original generated materials. See [the texture prompts](src/art/Texture-prompts.md). The courier van is made from geometry in this project.
+
 Story panel from the supplied Neon Skyverse production pack. Original procedural streets and architecture.
 
 Vinish.Dev models from the local Neon Eclipse art collection under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted scale, materials, poses, animation timing and vehicle transforms.

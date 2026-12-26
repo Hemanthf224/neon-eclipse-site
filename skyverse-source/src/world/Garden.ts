@@ -23,7 +23,7 @@ export function garden(
   });
   for (const { x, z, id } of shapes)
     addTree(x, z, 5.4 + (1.72 * ((id * 31) % 53)) / 53);
-  return (cx: number, cz: number) => {
+  const stream = (cx: number, cz: number) => {
     seed = 772;
     for (const { x, z, side, id } of shapes) {
       if ((x - cx) ** 2 + (z - cz) ** 2 > 158 ** 2) continue;
@@ -67,4 +67,6 @@ export function garden(
     crowns.finish();
     lamps.finish();
   };
+  stream.batches = [bark, crowns, lamps];
+  return stream;
 }

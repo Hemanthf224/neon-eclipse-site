@@ -813,7 +813,12 @@ export function cameraRig(r: Run) {
     bank = damp(bank, air ? clamp(-lateral * 0.005, -0.105, 0.105) : 0, 7, dt);
     loft = damp(loft, air ? clamp(r.vel.y * 0.034, -0.65, 0.58) : 0, 5, dt);
     // Ease the lens toward the next gap and leave space for an extended spin.
-    lead = damp(lead, air ? clamp(lateral * 0.038, -0.82, 0.82) : 0, 6, dt);
+    lead = damp(
+      lead,
+      air && !r.reduced ? clamp(lateral * 0.047, -1.04, 1.04) : 0,
+      7,
+      dt,
+    );
     pull = damp(
       pull,
       air ? clamp((speed - 22) / 60, 0, 1) * 0.8 + (r.trick ? 0.42 : 0) : 0,
@@ -876,7 +881,13 @@ export function cameraRig(r: Run) {
         arm,
         hit ? Math.max(0.26, hit.timeOfImpact - 0.22) : len,
       );
-    if (!init || ideal.distanceToSquared(c.position) > 800 || hit)
+    // Ease out of obstructions. Retract immediately only when the camera
+    // would be behind the obstruction, not on every near-wall ray hit.
+    if (
+      !init ||
+      ideal.distanceToSquared(c.position) > 800 ||
+      (hit && c.position.distanceToSquared(look) > hit.timeOfImpact ** 2)
+    )
       c.position.copy(ideal);
     else
       c.position.lerp(ideal, 1 - Math.exp(-dt * (driving ? 8 : air ? 24 : 15)));
@@ -895,7 +906,7 @@ export function cameraRig(r: Run) {
       c.fov,
       (s.photo ? lens.fov : driving ? 66 : hero ? 66 : 57) +
         (!s.photo
-          ? Math.min(14, speed * 0.3) +
+          ? Math.min(r.reduced ? 5 : 14, speed * (air ? 0.244 : 0.3)) +
             (hero ? 3 * Math.max(0, 1 - (r.t - r.releasedAt) * 3) : 0)
           : 0),
       5,

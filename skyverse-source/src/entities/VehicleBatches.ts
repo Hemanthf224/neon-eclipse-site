@@ -1,3 +1,4 @@
+import { courierVan } from "./CourierVan";
 import { combineFinishes } from "./FinishBatches";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -30,6 +31,21 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
       b.sources.push({ car, m: o });
     });
   }
+  const van = courierVan();
+  for (const c of cars) {
+    if (c.kind === "HAULER") {
+      const model = van.clone();
+      model.userData.axles = model.children.slice(1);
+      c.root.add(model);
+      c.root.userData.detail = model;
+    }
+    // Hidden chassis own dozens of legacy attachments. Do not walk those
+    // matrices when the chassis is outside both the view and shadow range.
+    c.root.updateMatrixWorld = function (force) {
+      if (this.visible)
+        T.Object3D.prototype.updateMatrixWorld.call(this, force);
+    };
+  }
   const loader = new GLTFLoader();
   for (const kind of ["touring", "sport", "motorcycle"]) {
     const bike = kind === "motorcycle",
@@ -40,6 +56,20 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
         ? new URL("../art/hypercar.glb", import.meta.url).href
         : new URL("../art/v12-grand-coupe.glb", import.meta.url).href;
     loader.load(url, (g) => {
+      g.scene.traverse((o) => {
+        if (!(o instanceof T.Mesh)) return;
+        const m = o.material;
+        if (m.name === "Glass") {
+          m.roughness = 0.125;
+          m.metalness = 0.31;
+          m.envMapIntensity = 1.33;
+        }
+        if (m.name === "LED_Red") m.emissive.setRGB(0.87, 0.015, 0.008);
+        if (m.name === "Tyre" || m.name === "Tread_Sport") {
+          m.roughness = 0.89;
+          m.metalness = 0.01;
+        }
+      });
       combineFinishes(g.scene);
       const bounds = new T.Box3().setFromObject(g.scene),
         center = bounds.getCenter(new T.Vector3());
@@ -68,7 +98,10 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
           const model = g.scene.clone();
           model.visible = false;
           if (!bike) {
-            const paints = [0x18304b, 0x75221c, 0x22443d, 0x23242b, 0xa8a8a6];
+            const paints = [
+              0x143755, 0x811a1b, 0x213937, 0x191c25, 0xc3c6ca, 0xe0d8bc,
+              0x493642, 0x486074, 0x515656,
+            ];
             const finish = paints[cars.indexOf(c) % paints.length];
             model.traverse((o) => {
               if (
@@ -77,7 +110,9 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
               ) {
                 o.material = o.material.clone();
                 o.material.color.set(finish);
-                o.material.roughness = 0.26;
+                o.material.roughness = 0.225;
+                o.material.clearcoat = 0.93;
+                o.material.envMapIntensity = 1.32;
                 o.material.clearcoatRoughness = 0.15;
               }
             });
@@ -103,7 +138,7 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
         model.visible =
           c.root.visible &&
           c.root.position.distanceToSquared(camera.position) <
-            (model.visible ? 39 : 36) ** 2;
+            (c.kind === "HAULER" ? 135 : model.visible ? 46 : 42) ** 2;
         model.rotation.set(0, Math.PI, c.root.children[0].rotation.z);
         for (const wheel of model.userData.axles) {
           wheel.rotation.order = "YXZ";
@@ -113,10 +148,14 @@ export function fleetBatches(scene: T.Scene, cars: Car[]) {
         }
       }
     }
+    // The frame's shared matrix pass will update the detailed glTF once.
+    // Only prepare source transforms here for cars using the batch path.
     for (const c of cars)
-      if (c.root.visible) {
+      if (
+        c.root.visible &&
+        (!c.root.userData.detail?.visible || c.kind === "BIKE")
+      )
         c.root.updateMatrixWorld(true);
-      }
     for (const { mesh, sources } of batches.values()) {
       let n = 0;
       for (const { car, m } of sources)

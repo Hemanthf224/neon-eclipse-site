@@ -45,12 +45,12 @@ export function outfit(parent: T.Object3D, hero = false) {
         h = i / 48,
         r = Math.sqrt(1 - h * h);
       shape(
-        new T.IcosahedronGeometry(1, 1),
+        new T.SphereGeometry(1, 9, 7),
         [0x1c141b, 0x291b26, 0x372431, 0x231d22][i % 4],
         0.112 * r * Math.cos(a),
         (hero ? 0.082 : 0.158) + h * 0.091,
         0.132 * r * Math.sin(a) - 0.016,
-        0.044 + 0.013 * Math.sin(i),
+        0.039 + 0.009 * Math.sin(i),
         0.051,
         0.052,
         a,
@@ -61,44 +61,56 @@ export function outfit(parent: T.Object3D, hero = false) {
   if (hero) return;
   const chest = parent.getObjectByName("Chest");
   if (!chest) return;
-  const round = () => new RoundedBoxGeometry(1, 1, 1, 0.15);
-  shape(round(), 0x12454a, 0, 0.031, -0.002, 0.412, 0.49, 0.266);
-  shape(round(), 0xe4d0ad, 0, 0.038, 0.129, 0.177, 0.425, 0.033);
-  shape(round(), 0x282535, 0, 0.018, -0.17, 0.35, 0.43, 0.153);
-  shape(round(), 0x634033, 0, -0.06, -0.249, 0.307, 0.19, 0.047);
-  shape(round(), 0xd48244, 0, 0.108, -0.25, 0.052, 0.049, 0.015, 0.78);
+  const round = () => new RoundedBoxGeometry(1, 1, 1, 3, 0.29);
+  const soft = () => new T.SphereGeometry(1, 14, 10);
+  const shell = 0x203346,
+    edge = 0x152334,
+    strap = 0x6c4736;
+  // A soft day pack, separate stitched pocket, shoulder webbing and a collar.
+  // The arm and shirt silhouettes come directly from the animated skin.
+  shape(round(), shell, 0, 0.03, -0.164, 0.316, 0.408, 0.17);
+  shape(round(), edge, 0, 0.037, -0.201, 0.312, 0.362, 0.108);
+  shape(round(), strap, 0, -0.053, -0.244, 0.277, 0.151, 0.064);
+  shape(round(), 0x2e262a, 0, -0.012, -0.275, 0.205, 0.012, 0.011);
+  shape(round(), 0xc29456, 0.078, -0.028, -0.285, 0.009, 0.038, 0.008, -0.16);
+  shape(round(), 0xbf8044, 0, 0.102, -0.256, 0.037, 0.037, 0.01, 0.785);
   for (const k of [-1, 1]) {
+    shape(round(), edge, k * 0.137, 0.11, 0.107, 0.048, 0.28, 0.061, k * -0.12);
+    shape(round(), edge, k * 0.128, 0.208, -0.016, 0.046, 0.036, 0.246);
+    shape(round(), strap, k * 0.129, 0.058, -0.228, 0.022, 0.236, 0.022);
     shape(
-      round(),
-      0x342833,
-      k * 0.142,
-      0.139,
-      0.113,
-      0.047,
-      0.304,
-      0.07,
-      k * -0.12,
-    );
-    shape(round(), 0xcf8950, k * 0.122, 0.058, -0.25, 0.021, 0.245, 0.021);
-    shape(
-      round(),
-      0x226365,
-      k * 0.109,
-      0.218,
-      -0.095,
-      0.23,
-      0.106,
-      0.176,
+      soft(),
+      0x215a60,
+      k * 0.085,
+      0.222,
+      -0.062,
+      0.128,
+      0.059,
+      0.13,
       k * 0.24,
+    );
+    shape(
+      soft(),
+      0x161a20,
+      k * 0.121,
+      0.224,
+      0.062,
+      0.046,
+      0.071,
+      0.065,
+      k * 0.32,
+    );
+    shape(
+      soft(),
+      0x8a674c,
+      k * 0.123,
+      0.22,
+      0.104,
+      0.042,
+      0.059,
+      0.028,
+      k * 0.32,
     );
   }
   finish(chest);
-  for (const side of ["L", "R"]) {
-    const arm = parent.getObjectByName("UpperArm_" + side);
-    if (arm) {
-      shape(round(), 0x174b51, 0, -0.128, 0, 0.151, 0.315, 0.158);
-      shape(round(), 0x326463, 0, -0.265, 0, 0.154, 0.06, 0.16);
-      finish(arm);
-    }
-  }
 }

@@ -32,7 +32,7 @@ export function neighborhood(r: Run) {
   const shoes = contacts(r, 180);
   const green = (axis: number, t: number) =>
     defaultGreen(axis, t + (r.overrideUntil > t ? 8 : 0));
-  const people = Array.from({ length: 136 }, (_, i) => {
+  const people = Array.from({ length: 144 }, (_, i) => {
     const axis = i >= 76 ? 0 : i % 2,
       side = i % 4 < 2 ? -1 : 1;
     return {
@@ -40,20 +40,24 @@ export function neighborhood(r: Run) {
       axis,
       side,
       lane:
-        i >= 124
-          ? -600 + side * 5.56
-          : i >= 76
-            ? -480 - (Math.floor((i - 76) / 6) % 8) * 40 + side * 5.76
-            : (i < 20 ? 0 : ((i % 11) - 5) * 40) +
-              side * (6.6 + (i % 3) * 0.31),
+        i >= 136
+          ? -40 + side * (6.74 + (i % 2) * 0.24)
+          : i >= 124
+            ? -600 + side * 5.56
+            : i >= 76
+              ? -480 - (Math.floor((i - 76) / 6) % 8) * 40 + side * 5.76
+              : (i < 20 ? 0 : ((i % 11) - 5) * 40) +
+                side * (6.6 + (i % 3) * 0.31),
       u:
-        i >= 124
-          ? 11 + (((i - 124) * 19) % 140)
-          : i >= 76
-            ? ((i * 71) % 167) + 12
-            : i < 20
-              ? i * 6 - 34
-              : ((i * 83) % 470) - 235,
+        i >= 136
+          ? 14 + (((i - 136) * 13) % 66)
+          : i >= 124
+            ? 11 + (((i - 124) * 19) % 140)
+            : i >= 76
+              ? ((i * 71) % 167) + 12
+              : i < 20
+                ? i * 6 - 34
+                : ((i * 83) % 470) - 235,
       dir: i % 3 === 0 ? -1 : 1,
       pos: new V(),
       yaw: 0,
@@ -214,6 +218,10 @@ export function neighborhood(r: Run) {
   const foreground = Array.from({ length: 16 }, (_, i) => {
     const root = new T.Group();
     r.scene.add(root);
+    root.updateMatrixWorld = function (force) {
+      if (this.visible)
+        T.Object3D.prototype.updateMatrixWorld.call(this, force);
+    };
     return {
       root,
       person: -1,

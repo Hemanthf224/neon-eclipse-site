@@ -18,6 +18,7 @@ import {
 } from "../runtime";
 import { useGameStore as store } from "../store/gameStore";
 import { civilian } from "../shaders/EnvironmentAndAtmosphere";
+import { mural } from "./Mural";
 import { home } from "./Home";
 import { circuit } from "./Breakwater";
 import "./harbor.css";
@@ -183,9 +184,9 @@ const routes: Site[][] = [
   ],
   [
     stops[2],
-    ["Collect coil", -35, -40],
-    ["Collect bridge", -29, -40],
-    ["Wire the circuit", -24, -40],
+    ["Find Jo’s paint kit", -35, -40],
+    ["Paint the mural • E", -29, -44],
+    ["Stop the surge", -24, -40],
   ],
   [
     ["Meet Dr. Rook", -24, -40],
@@ -288,6 +289,7 @@ export function harbor(r: Run) {
   }
   radio.onclick = answer;
   const switcher = document.getElementById("transform") as HTMLButtonElement;
+  const tag = mural(r);
   const room = home(r),
     gate = new ScoreGate(),
     dom = (id: string) => document.getElementById(id)!,
@@ -494,11 +496,26 @@ export function harbor(r: Run) {
     if (d.stage === 6) store.setState({ weather: "OVERCAST_DAY" });
     if (d.stage === 7 || d.stage === 12)
       store.setState({ weather: "CLEAR_NIGHT_NEON" });
-    if (d.stage === 10) store.setState({ weather: "GOLDEN_HOUR" });
+    if (d.stage === 10) {
+      store.setState({ weather: "GOLDEN_HOUR" });
+      notify(
+        "The driver slides me a ticket. In Jo’s handwriting, one word. Jump.",
+        6,
+      );
+    }
     if (d.stage === 14) {
       state().setMode("CIVILIAN");
       store.setState({ weather: "GOLDEN_HOUR" });
       arrive(homeSpot, true);
+      show(
+        "STORY",
+        "The last passenger",
+        notes[14] +
+          " " +
+          decision(d.choice) +
+          " Mum hands me the orange marker. This time we draw the next line together.",
+        [["close", "Return home / E"]],
+      );
     }
     save();
   }
@@ -683,8 +700,21 @@ export function harbor(r: Run) {
     const refresh = () =>
       show(
         "CIRCUIT LINK",
-        "Route the current",
-        "Connect " + code.join(" → ") + "   ·   " + chain + " of 3 linked.",
+        d.stage === 2
+          ? "The tunnel is splitting"
+          : d.stage === 13
+            ? "Bring them home"
+            : "Route the current",
+        (d.stage === 2
+          ? "Echo-Kite is holding the tunnel open. My fingers keep sticking to the switches. "
+          : d.stage === 13
+            ? "The last tram is crossing. Release the gate before the field collapses. "
+            : "") +
+          "Connect " +
+          code.join(" → ") +
+          "   ·   " +
+          chain +
+          " of 3 linked.",
         [
           ["pin1", "1"],
           ["pin2", "2"],
@@ -697,7 +727,13 @@ export function harbor(r: Run) {
       chain = pin === code[chain] ? chain + 1 : 0;
       if (chain === 3) {
         close();
+        const origin = d.stage === 2;
         advance();
+        if (origin)
+          notify(
+            "Jo vanishes with the tram. Echo-Kite’s mask lies on the platform.",
+            6,
+          );
         r.sound.play("tension");
       } else refresh();
     };
@@ -896,6 +932,18 @@ export function harbor(r: Run) {
       advance();
       return;
     }
+    if ((v === "copper" || v === "mint") && d.stage === 2 && d.step === 2) {
+      store.setState({ suit: v === "copper" ? 0 : 4 });
+      r.sound.play("tension");
+      r.fx(r.p, "BITE!", gold, true);
+      r.shake = r.reduced ? 0 : 0.12;
+      advance();
+      notify(
+        "A bite. My hand sticks to the wall. The whole tunnel starts to shake.",
+        5,
+      );
+      return;
+    }
     if (v === "fit") {
       d.unlocked = true;
       store.setState({ unlocked: true });
@@ -945,40 +993,50 @@ export function harbor(r: Run) {
       } else
         prompt(
           "Nira Vale",
-          "“That was the day we moved in. I called you from this very window. How did Amara record it yesterday?”",
+          "“I called you like that the day we moved in. That train disappeared twelve years ago, Ish. Whatever you hear at school today, call me. Even if it’s embarrassing. Especially then.”",
         );
     } else if (n === 1) {
       if (!i)
         prompt(
           "Jo · Workshop",
-          "“Take the coupe through the three gates. Brake at the institute and step out.”",
+          "“Your first day, and I’m already making you late. Drive us to the Institute. My receiver needs three readings on the way. After class, we’ll finish that tunnel piece. Promise.”",
           "pilot",
         );
     } else if (n === 2) {
       if (!i)
         prompt(
           "Dr. Mae Rook",
-          "“The train passed your mural and vanished. The passengers are alive, four seconds ahead of us. Bring me the coil and the bridge. We can still reach them.”",
+          "“Suppose another city shares this street. Light from its clocks reaches us four seconds early. Your drawing shows where the two streets touch.” After class, Jo is waiting at Tunnel 06.",
         );
-      else if (i === 3) puzzle();
-      else {
+      else if (i === 1) {
         notify(
-          i === 1
-            ? "Coil collected"
-            : "A sting on my wrist. The filament is moving…",
+          "Jo left the cans by the gate. Finish the silver line on the tunnel wall.",
+          4,
         );
         advance();
-      }
+      } else if (i === 2) {
+        show(
+          "STORY",
+          "Sign your name",
+          "Jo holds the light. An eight-legged speck crawls out of a crack in the paint. Pick a colour to finish your piece. It will carry through to your suit.",
+          [
+            ["copper", "Copper / E"],
+            ["mint", "Mint"],
+            ["close", "Later"],
+          ],
+          tag.panel(),
+        );
+      } else puzzle();
     } else if (n === 3 && !i)
       prompt(
         "A new frequency",
-        "A silver thread runs from the bite on my wrist to the ceiling. Rook whispers, “You drew this before it happened.” Fit the Threadline prototype?",
+        "The gate shuts. Echo-Kite’s radio goes quiet. A silver thread runs from the bite to the ceiling. Rook steadies my wrist. “The suit can guide it. Only you can decide what to catch.”",
         "fit",
       );
     else if (n === 4 && !i)
       prompt(
         "Morning route",
-        "Launch from Prism Spires. Jump, hold W and right mouse to link three anchors. Climb a wall and land on a roof.",
+        "A recording from Echo-Kite. “You don’t have to see the whole road. Pick the next anchor.” Jump, hold W and right mouse to link three tethers. Run up a wall and land on a roof.",
         "Training",
       );
     else if (n === 5) {
@@ -1037,9 +1095,11 @@ export function harbor(r: Run) {
       else
         prompt(
           ["Amara", "Dr. Rook", "Nira"][i],
-          "“The " +
-            d.choice.toLowerCase() +
-            " grid has priority. We need your help with the gate controls.”",
+          [
+            "“I isolated the voice behind the signal. It’s Jo. He’s been keeping that tram alive on the other side.”",
+            "“I wanted to close the gate. I was afraid of losing another student. I was wrong. Take the key.”",
+            "“I heard you practising that leap on our roof every night. Your uncle would be proud. Bring him back.”",
+          ][i],
         );
     } else if (n === 12) {
       if (state().scan) advance();
@@ -1049,7 +1109,7 @@ export function harbor(r: Run) {
       else if (!i)
         prompt(
           "Echo-Kite",
-          "“Link a tether above the observatory. Then meet me at the final circuit.”",
+          "“I’ve been holding the other end since the tunnel. You get one swing above the observatory, Ish. Catch the line. Then set the circuit before Sol seals the gate.”",
         );
     }
   }
@@ -1143,10 +1203,20 @@ export function harbor(r: Run) {
       ])
         r.press.delete(k);
     }
-    if (n === 1 && i === 1 && r.car === r.cars[5]) advance();
-    else if (n === 1 && i >= 2 && i < 5 && r.car === r.cars[5] && near)
+    if (n === 1 && i === 1 && r.car === r.cars[5]) {
       advance();
-    else if (
+      notify("Jo · Hear that bell? Turn the dial up, Ish.", 2.2);
+    } else if (n === 1 && i >= 2 && i < 5 && r.car === r.cars[5] && near) {
+      advance();
+      notify(
+        [
+          "NEWS  /  Tremors reported below the Institute.",
+          "RADIO  /  Echo-Kite is at Tunnel 06.",
+          "Jo · First day. Go on, make your mum proud.",
+        ][i - 2],
+        1.85,
+      );
+    } else if (
       n === 1 &&
       i === 5 &&
       !r.car &&
@@ -1369,6 +1439,7 @@ export function harbor(r: Run) {
       dist = target.distanceTo(r.p),
       n = d.stage,
       i = d.step;
+    tag.update(n, i, s.suit);
     const roaming = visit.active || errands.id >= 0 || (n === 4 && i > 0);
     const visible =
       has && !s.photo && !s.mission && !roaming && (!r.indoor || n === 0);
@@ -1517,6 +1588,7 @@ export function harbor(r: Run) {
       if (!r.lockedUI) race.draw(Math.min(0.09, dt));
     },
     dispose() {
+      tag.dispose();
       radio.remove();
       events.abort();
     },

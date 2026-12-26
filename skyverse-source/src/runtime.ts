@@ -166,6 +166,8 @@ export class Batch {
   }
   finish() {
     const b = this.mesh;
+    // An empty stream also invalidates the previous visibility pages.
+    if (!this.n) b.instanceMatrix.needsUpdate = true;
     b.count = this.n;
     if (this.n) {
       b.instanceMatrix.clearUpdateRanges();
@@ -250,6 +252,7 @@ export class Run {
   releasedAt = -10;
   arcChain = 0;
   flowUntil = -1;
+  releaseBonusUntil = -1;
   landedAt = -10;
   anchorValid = false;
   anchorType = "";

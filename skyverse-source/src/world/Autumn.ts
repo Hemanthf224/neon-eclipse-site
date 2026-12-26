@@ -251,5 +251,6 @@ export function autumn(r: Run) {
   stream.addTree = (x: number, z: number, h: number) => {
     trees.push({ x, z, h });
   };
+  stream.batches = [...furniture.batches, leaves, kerb, timber, scatter];
   return stream;
 }

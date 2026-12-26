@@ -1,3 +1,4 @@
+import { windows } from "../world/StreetAtlas";
 import { outfit } from "../entities/Identity";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -48,10 +49,14 @@ export function civilian(
     actor = clone(g.scene) as T.Group;
     const bounds = new T.Box3().setFromObject(actor),
       scale = (female ? 1.76 : 1.91) / (bounds.max.y - bounds.min.y);
-    actor.scale.setScalar(scale);
+    actor.scale.set(scale * 1.065, scale, scale * 1.04);
     actor.position.y = -0.97 - bounds.min.y * scale;
     actor.rotation.y = Math.PI;
     actor.visible = false;
+    actor.updateMatrixWorld = function (force) {
+      if (this.visible)
+        T.Object3D.prototype.updateMatrixWorld.call(this, force);
+    };
     parent.add(actor);
     if (ishan) outfit(actor);
     mixer = new T.AnimationMixer(actor);
@@ -76,7 +81,28 @@ export function civilian(
       }
       if (/Tee_Navy|Suit_Navy|Suit_Charcoal|Knit_Mustard/.test(source.name)) {
         shirt = source.clone();
-        shirt.color.set(0x24656b);
+        shirt.color.set(alternate ? 0x303948 : 0x24656b);
+        shirt.roughness = 0.9;
+        shirt.metalness = 0;
+        shirt.onBeforeCompile = (s) => {
+          s.vertexShader =
+            "varying vec3 seam;\n" +
+            s.vertexShader.replace(
+              "#include <begin_vertex>",
+              "#include <begin_vertex>\nseam=position;",
+            );
+          s.fragmentShader =
+            "varying vec3 seam;\n" +
+            s.fragmentShader.replace(
+              "#include <color_fragment>",
+              `
+           #include <color_fragment>
+           float weave=sin(seam.y*611.)*sin(547.*(seam.x+seam.z));
+           float fold=sin(seam.y*98.+seam.x*8.+sin(seam.z*31.));
+           diffuseColor.rgb*=.945+.07*fold+.115*weave*(1.-smoothstep(.001,.009,fwidth(seam.y)));
+          `,
+            );
+        };
         mesh.material = shirt;
       }
       if (/Skin|Face/.test(source.name)) {
@@ -132,11 +158,15 @@ export function civilian(
       actions[0].weight = 1 - Math.min(1, gait * 2);
       actions[1].weight = 1 - actions[0].weight - sprint;
       actions[2].weight = sprint;
-      actor.rotation.x = lean;
+      const cadence = t * (6.35 + sprint * 2.7) + person * 2.33;
+      actor.rotation.x = lean + 0.046 * gait;
+      actor.rotation.z = 0.022 * gait * Math.sin(cadence) + 0.035 * turn;
+      actor.rotation.y = Math.PI + 0.026 * gait * Math.sin(cadence * 0.5);
       mixer.update(dt * (airborne ? 0.26 : 1 + 0.16 * sprint));
       if (head) {
         headBase.copy(head.quaternion);
-        head.rotateY(turn + 0.075 * Math.sin(t * 1.36 + person));
+        head.rotateY(turn + 0.11 * Math.sin(t * 1.36 + person));
+        head.rotateX(0.028 * Math.cos(t * 2.2 + person) - lean * 0.65);
       }
       if (upper && fore) {
         shoulder.copy(upper.quaternion);
@@ -224,6 +254,10 @@ export function atmosphere(r: Run) {
   const dayEnv = new T.CanvasTexture(daylightSky);
   dayEnv.mapping = T.EquirectangularReflectionMapping;
   dayEnv.colorSpace = T.SRGBColorSpace;
+  // Reuse the facade atlas for the street reflected in paint and glazing.
+  // Rebuild only once as the asset arrives, with no cube-camera passes.
+  const elevations = windows();
+  let reflected = false;
   s.environment = dayEnv;
   s.environmentIntensity = 0.55;
   const lights = [
@@ -293,6 +327,25 @@ export function atmosphere(r: Run) {
     lights[0].position.set(Math.round(r.p.x / 40) * 40 - 6, 4, r.p.z - 6);
     lights[1].position.set(Math.round(r.p.x / 40) * 40 + 6, 4, r.p.z + 2);
     const daylight = !r.indoor && !night && st.weather !== "CLEAR_NIGHT_NEON";
+    if (!reflected && elevations.image instanceof HTMLImageElement && elevations.image.naturalWidth) {
+      reflected = true;
+      for (let i = 0; i < 16; i++) {
+        const h = 92 + ((47 * i) % 95);
+        city.drawImage(
+          elevations.image,
+          i % 2 ? 0 : elevations.image.width / 2,
+          0,
+          elevations.image.width / 2,
+          elevations.image.height * 0.84,
+          i * 64,
+          291 - h,
+          64,
+          h,
+        );
+      }
+      dayEnv.needsUpdate = true;
+      dayEnv.needsPMREMUpdate = true;
+    }
     s.environment = daylight ? dayEnv : env;
     lights[0].intensity = lights[1].intensity = daylight ? 0 : 96;
     if (r.indoor) {

@@ -143,5 +143,5 @@ export function streetFurniture(r: Run) {
     parking.finish();
     shade.finish();
   }
-  return { treePit, stream };
+  return { treePit, stream, batches: [posts, bars, crowns, parking] };
 }

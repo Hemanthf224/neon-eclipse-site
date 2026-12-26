@@ -21,7 +21,7 @@ export function origin(r: Run, renderView: (dt: number) => void) {
  <div class="where">WESTBANK &nbsp; / &nbsp; 07:08</div>
  <div class="storytext" aria-live="polite"><small>ACT I &nbsp; / &nbsp; ISHAN VALE</small>
  <h1>A BITE AND<br/>A <em>BURDEN</em></h1>
- <p>I used to draw silver lines between the rooftops. I’d imagine catching the last train if it ever fell.</p></div>
+ <p>As a kid, I drew silver lines between rooftops. Echo-Kite caught a falling tram on one of them. That was twelve years ago.</p></div>
  <button type="button">Begin story &nbsp; ↵</button>`;
   document.querySelector("main")!.append(plate);
   const ac = new AbortController();

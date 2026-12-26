@@ -9,7 +9,7 @@ export default defineConfig({
         // Vite resolves each fingerprint. The self-contained HTML has no external assets.
         return Object.keys(context.bundle ?? {})
           .filter((name) =>
-            /\/(v12-grand-coupe|hypercar|worn_asphaltDiffuse|worn_asphaltnor_gl|concrete_wall_004Diffuse)-/.test(
+            /\/(facade|road|store|v12-grand-coupe|hypercar|worn_asphaltDiffuse|worn_asphaltnor_gl|concrete_wall_004Diffuse)-/.test(
               name,
             ),
           )

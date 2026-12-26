@@ -31,7 +31,7 @@ function costume(r: Run) {
     body = group(spin),
     glow = basic(cyan, 3);
   const street = civilian(root, false, true),
-    business = civilian(root, true),
+    business = civilian(root, false, true, true),
     skin = runnerSkin(r, body),
     { limbs, helmet } = skin;
   outfit(helmet, true);
@@ -155,8 +155,20 @@ function costume(r: Run) {
     scarf.visible = hero && id !== 0;
     reach = damp(reach, s.live.swinging || r.zip ? 1 : 0, 18, elapsed);
     flight = damp(flight, !r.ground && !r.perch ? 1 : 0, 13, elapsed);
-    const arc = clamp(r.vel.y * 0.06, -1, 1),
-      sweep = Math.sin(Math.min(pi, (t - r.latchedAt) * 5));
+    const arc = clamp(r.vel.y * 0.055, -1, 1),
+      sweep = Math.sin(
+        Math.min(
+          pi,
+          Math.max(0, t - r.latchedAt) *
+            clamp(3.3 + s.live.speed * 0.031, 3.5, 6.4),
+        ),
+      );
+    const extension =
+      Math.sin(pi * clamp((t - r.releasedAt) / 0.67, 0, 1)) *
+      flight *
+      (1 - reach) *
+      (1 - tuck);
+    const coil = reach * sweep * (1 - tuck);
     const tailWind = Math.min(1, s.live.speed / 22);
     for (let j = 0; j < 2; j++) {
       const ribbon = tails[j];
@@ -201,7 +213,8 @@ function costume(r: Run) {
       1.04,
       0.98,
     );
-    body.rotation.x -= 0.54 * tuck + 0.28 * wallBlend;
+    body.rotation.x -= 0.54 * tuck + 0.28 * wallBlend + 0.36 * extension;
+    helmet.rotation.x += 0.27 * extension;
     helmet.rotation.x -= tuck * 0.34;
     body.rotation.z = bank + wallLean * 0.59;
     body.rotation.y =
@@ -231,7 +244,14 @@ function costume(r: Run) {
         (front ? 2.63 + 0.27 * arc : -0.95 + 0.48 * sweep) * reach;
       arm.rotation.z =
         k * (0.13 + spread * 1.08 + reach * (front ? 0.25 : 0.94));
-      fore.rotation.x += reach * (front ? 0.12 : 0.55);
+      fore.rotation.x +=
+        reach * (front ? 0.12 : 0.55) + coil * (front ? 0.27 : 0.42);
+      arm.rotation.x += extension * (front ? 1.2 : -0.48);
+      arm.rotation.z += k * extension * (front ? -0.46 : 0.31);
+      leg.rotation.x += front
+        ? 0.54 * coil + 0.77 * extension
+        : -0.28 * extension;
+      shin.rotation.x -= front ? 0.57 * coil + 0.86 * extension : 0.21 * coil;
       if (!r.perch && !r.diving) {
         leg.rotation.x +=
           flight * ((front ? 1 : -1) * (0.38 + 0.31 * sweep) + arc * 0.21);
@@ -382,8 +402,11 @@ export function player(r: Run) {
     );
     const v = r.vel;
     if (diving) {
-      v.addScaledVector(r.forward, Math.abs(v.y) * 0.82);
-      v.y *= 0.53;
+      // Redirect the dive instead of adding its entire velocity to the run.
+      const entrySpeed = v.length();
+      v.addScaledVector(r.forward, Math.abs(v.y) * 0.88);
+      v.y *= 0.36;
+      v.setLength(entrySpeed);
       diving = false;
     }
     v.addScaledVector(
@@ -417,22 +440,74 @@ export function player(r: Run) {
     r.sound.play("thwip");
     r.fx(r.p, "THWIP!");
   }
+  // All fixed roof anchors are registered when the districts are built.
+  // A 120 m bucket covers the ray range plus a margin. Only the current
+  // and adjacent buckets can ever contain a reachable roof.
+  const roofs = new Map<number, T.Vector3[]>();
+  const cell = (n: number) => Math.floor(n / 120);
+  for (const p of r.targets) {
+    const key = cell(p.x) * 64 + cell(p.z);
+    const block = roofs.get(key);
+    if (block) block.push(p);
+    else roofs.set(key, [p]);
+  }
+  const candidates: T.Vector3[] = [];
+  let previousTile = Infinity;
+  const downtown = [0, -0.32, 0.32, -0.58, 0.58],
+    brooklyn = [...downtown, -0.95, 0.95];
+  const slopes = [0.62, 1.2, 0.31];
+  let lastScan = -1,
+    scanHeading = 0;
+  const scanPosition = new V();
   function target() {
     const o = r.p;
+    // Never defer an actual launch, a transfer, a sharp turn or a zip.
+    const launch =
+      r.t < ejectTimer ||
+      (!rope && (r.down("Mouse2") || r.down("KeyE"))) ||
+      r.tap("ShiftLeft") ||
+      r.tap("ShiftRight");
+    const transfer = rope && temp.subVectors(pivot, o).dot(r.forward) < -2;
+    if (
+      r.anchorValid &&
+      !launch &&
+      !transfer &&
+      r.t - lastScan < 0.046 &&
+      Math.abs(scanHeading - r.yaw) < 0.034 &&
+      scanPosition.distanceToSquared(o) < 3.6
+    )
+      return;
+    lastScan = r.t;
+    scanHeading = r.yaw;
+    scanPosition.copy(o);
+    const ix = cell(o.x),
+      iz = cell(o.z),
+      key = ix * 64 + iz;
+    if (previousTile !== key) {
+      previousTile = key;
+      candidates.length = 0;
+      for (let x = ix - 1; x <= ix + 1; x++)
+        for (let z = iz - 1; z <= iz + 1; z++) {
+          const nearby = roofs.get(x * 64 + z);
+          if (nearby) candidates.push(...nearby);
+        }
+    }
     r.anchorValid = false;
     r.anchorType = "";
     let score = Infinity;
-    for (const k of o.x < -447
-      ? [0, -0.32, 0.32, -0.58, 0.58, -0.95, 0.95]
-      : [0, -0.32, 0.32, -0.58, 0.58]) {
-      for (const a of [0.62, 1.2, 0.31]) {
+    const steer = Number(r.down("KeyD")) - Number(r.down("KeyA"));
+    const offset = steer || (rope ? -r.lead : 0);
+    const reach = clamp(29 + r.vel.length() * 0.16, 30, 43);
+    for (const k of o.x < -447 ? brooklyn : downtown) {
+      for (const a of slopes) {
         dir.set(Math.sin(r.yaw + k), a, -Math.cos(r.yaw + k)).normalize();
         const hit = r.cast(o, dir, 105, body);
         if (!hit || hit.timeOfImpact < 4) continue;
         const dist = hit.timeOfImpact;
         if (dir.y * dist < 5) continue;
         const cost =
-          Math.abs(dist - 32) * 0.18 +
+          Math.abs(dist - reach) * 0.18 -
+          offset * k * (steer ? 5.2 : 1.7) +
           Math.abs(k) * 12 +
           Math.abs(a - 0.62) * 7;
         if (cost < score) {
@@ -443,7 +518,7 @@ export function player(r: Run) {
         }
       }
     }
-    for (const pt of r.targets) {
+    for (const pt of candidates) {
       temp.subVectors(pt, o);
       if (temp.lengthSq() > 13225) continue;
       const d = temp.length();
@@ -513,6 +588,7 @@ export function player(r: Run) {
     r.arcChain = 0;
     r.releasedAt = -10;
     r.flowUntil = -1;
+    r.releaseBonusUntil = -1;
     r.zip = r.perch = diving = false;
     r.vel.set(0, 0, 0);
     body.setEnabled(true);
@@ -635,7 +711,20 @@ export function player(r: Run) {
             rail?.isKinematic() && r.p.y > 110 ? rail.linvel() : zero;
           v.x = damp(v.x, wish.x * speed + ride.x, 16, dt);
           v.z = damp(v.z, wish.z * speed + ride.z, 16, dt);
-        } else v.addScaledVector(wish, dt * (rope ? 22 : 12));
+        } else {
+          // At speed steer by banking. Keep the radial impulse out of the
+          // constraint solver and reserve full pumping for the lowest arc.
+          if (rope && s.mission !== "SKY CIRCUIT") {
+            temp.subVectors(pivot, r.p).normalize();
+            const acceleration = clamp(1 - v.length() / 100, 0.28, 1);
+            const drive = wish.dot(temp);
+            v.addScaledVector(wish, dt * (14 + 7 * acceleration));
+            v.addScaledVector(
+              temp,
+              -Math.min(0, drive) * dt * (14 + 7 * acceleration),
+            );
+          } else v.addScaledVector(wish, dt * (rope ? 22 : 12));
+        }
         const charging = hero && shift && space && (r.ground || r.charge > 0);
         if (charging) {
           r.charge = Math.min(1, r.charge + dt * 0.8);
@@ -698,7 +787,15 @@ export function player(r: Run) {
             // Release keeps tangential speed. Trade a little forward speed for loft.
             const speed = v.length();
             if (speed > 14 && v.y > -7 && r.t - fired > 0.14) {
-              v.y += Math.min(7, speed * 0.15);
+              const ascent = clamp((radial.dot(r.forward) + 0.03) * 2.1, 0, 1);
+              const clean =
+                ascent > 0.28 && ascent < 0.98 && v.y > 0 && speed > 24;
+              v.y += Math.min(9, speed * (0.105 + 0.088 * ascent));
+              if (clean) {
+                l.style += 100;
+                r.releaseBonusUntil = r.t + 0.71;
+                r.fx(r.p, "CLEAN RELEASE", cyan, true);
+              }
               v.setLength(speed);
               r.releasedAt = r.t;
             }
@@ -726,7 +823,7 @@ export function player(r: Run) {
             const side = v.x * Math.cos(r.yaw) + v.z * Math.sin(r.yaw);
             // Bank the velocity vector into turns instead of braking on every yaw change.
             const along = v.dot(r.forward);
-            const targetSide = a * clamp(14 + along * 0.13, 16, 25);
+            const targetSide = a * clamp(13 + along * 0.23, 16, 29);
             const steer = clamp(targetSide - side, -32, 32) * dt * 2.5;
             if (along > 12 && state().mission !== "SKY CIRCUIT") {
               const remaining =
@@ -745,10 +842,10 @@ export function player(r: Run) {
               dir.copy(r.forward).addScaledVector(temp, -temp.dot(r.forward));
               const pump =
                 clamp((85 - v.dot(r.forward)) / 22, 0, 1) * temp.y * temp.y;
-              v.addScaledVector(dir, dt * 11 * pump);
+              v.addScaledVector(dir, dt * 20 * pump);
             }
             if (
-              behind < -5 &&
+              behind < -clamp(3.6 + v.length() * 0.084, 5, 9.7) &&
               r.anchorValid &&
               r.anchor.y > r.p.y + 1 &&
               r.anchor.distanceToSquared(pivot) > 9 &&

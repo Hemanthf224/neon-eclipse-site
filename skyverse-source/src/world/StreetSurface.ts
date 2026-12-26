@@ -1,10 +1,24 @@
 import { concrete } from "./SurfaceDetail";
+import { TextureLoader, RepeatWrapping, SRGBColorSpace } from "three";
 import type { MeshStandardMaterial } from "three";
 
+let asphalt: ReturnType<TextureLoader["load"]> | undefined;
+function aggregate() {
+  if (!asphalt) {
+    asphalt = new TextureLoader().load(
+      new URL("../art/road.jpg", import.meta.url).href,
+    );
+    asphalt.wrapS = asphalt.wrapT = RepeatWrapping;
+    asphalt.anisotropy = 8;
+    asphalt.colorSpace = SRGBColorSpace;
+  }
+  return asphalt;
+}
 // World metres, shared by the dry street grid. Keep the original asphalt normal map.
 export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
   shader,
 ) => {
+  shader.uniforms.tarMap = { value: aggregate() };
   shader.uniforms.patinaMap = { value: concrete() };
   shader.vertexShader =
     "varying vec2 street;\n" +
@@ -12,8 +26,13 @@ export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
       "#include <begin_vertex>",
       "#include <begin_vertex>\nstreet=(modelMatrix*vec4(position,1.)).xz;",
     );
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <roughnessmap_fragment>",
+    `#include <roughnessmap_fragment>
+    roughnessFactor=clamp(.81+.24*(chips-.5)-traffic*.19-junction*runoff*.25,.36,.94);`,
+  );
   shader.fragmentShader =
-    "varying vec2 street;uniform sampler2D patinaMap;\n" +
+    "varying vec2 street;uniform sampler2D patinaMap,tarMap;\n" +
     shader.fragmentShader.replace(
       "#include <map_fragment>",
       `
@@ -26,8 +45,9 @@ export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
     float wear=1.-.13*(1.-smoothstep(.05,.46,track));
     float junction=smoothstep(5.,9.,max(abs(cell.x),abs(cell.y)));
     wear*=1.-junction*.45*smoothstep(4.36,5.42,x);
-    vec3 aggregate=texture2D(map,vMapUv*3.17).rgb;
-    float grain=aggregate.r-0.18;
+    vec3 aggregate=texture2D(tarMap,street*.181).rgb;
+    vec3 binder=texture2D(tarMap,mat2(.061,-.039,.039,.061)*street).rgb;
+    float grain=aggregate.r-0.12;
     float seam=abs(lane.x+.86+.027*sin(z*3.4)+.018*sin(z*12.)+grain*.12);
     float pavingRepair=max(abs(lane.x-1.45)-.67,abs(mod(z+5.,27.)-13.)-.95);
     float segment=floor(z/40.);
@@ -41,7 +61,16 @@ export const streetSurface: MeshStandardMaterial["onBeforeCompile"] = (
     base=mix(base,vec3(dot(base,vec3(.26,.62,.12))),.72);
     vec3 patina=texture2D(patinaMap, street*.103).rgb;
     float chips=texture2D(patinaMap, street*1.36).r;
-    base=base*1.24+vec3(.037,.038,.041)+.108*aggregate;
+    base=vec3(.008,.009,.012)+base*.26+.71*aggregate+.26*binder;
+    base*=mix(.69,1.05,smoothstep(.12,.76,patina.r));
+    // Uneven repairs, bevelled edges, old tar and oil where vehicles stop.
+    float repair=max(abs(lane.x+.76)-1.08,abs(mod(z+7.,53.)-21.)-2.96)+.21*(chips-.5);
+    base*=1.-.23*(1.-smoothstep(-.08,.01,repair));
+    base*=1.-.29*(1.-smoothstep(.0,.031,abs(repair)))*closeUp;
+    float traffic=1.-smoothstep(.14,.61,track+.32*(patina.g-.4));
+    base*=1.-.11*traffic*junction;
+    float runoff=1.-smoothstep(.0,.32,abs(x-4.84)+.28*(patina.b-.41));
+    base+=junction*runoff*vec3(.017,.012,.008);
     base*=clamp(.7+patina.r*.39+chips*.26,.62,1.22);
     float gutter=smoothstep(4.75,5.29,x)*junction;
     base*=1.-gutter*(.24+.39*patina.g);

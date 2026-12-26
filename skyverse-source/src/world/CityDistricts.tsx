@@ -931,7 +931,12 @@ export function city(r: Run) {
   for (const b of [blocks, lines, water, tankRoofs]) b.sealCity();
   paint.finish();
   sky.renderOrder = 100;
-  const pages = [detail, avenue.ornament].map(viewPages);
+  const pages = [
+    detail,
+    avenue.ornament,
+    ...fall.batches,
+    ...plant.batches,
+  ].map(viewPages);
   function renderCity() {
     const s = state(),
       t = r.t;

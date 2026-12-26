@@ -2,11 +2,11 @@
 export const notes = [
   "Amara sent me six seconds of street noise. At the end I can hear Mum calling me in for tea. She’s in the kitchen, two rooms away. The recording came from a tram that vanished twelve years ago.",
   "Jo recognized the bell. He took the last tram across Foundry Bridge before the line closed. He wants a recording from three different junctions. The coupe has a receiver under the dash.",
-  "Three recordings. One time stamp. Rook says two versions of our city are broadcasting on the same frequency. The copper coil can turn a signal into something solid enough to hold.",
-  "The prototype followed my pulse. When I opened my hand, a thread tied itself to the roof across the street. Rook offered to take it off. I asked her for another minute.",
-  "Echo-Kite taught me to listen for the high note when a line catches. Three good catches, then a climb. From above, the outages trace the old tram line.",
+  "Three recordings. One time stamp. Rook says two versions of our city are broadcasting on the same frequency. My uncle Jo has the keys to the old tunnel. I brought the sketch from above my desk. We’re going to paint it together.",
+  "The little spider on the mural bit me. I woke up with my palm stuck to a locker. Jo’s paint kit came back through the gate without him.",
+  "The first lesson was hidden in Echo-Kite’s last transmission. Listen for the high note when a line catches. Three good catches, then a climb. From above, the outages trace the old tram line.",
   "Nira has a battery cart and a queue of people waiting for medicine. The rain has shorted the junction. Get the cart to the north stop before the next surge.",
-  "Jo found the same interference in race telemetry. A timed lap gives Rook a clean trace of the whole shoreline. Watch the apex lights. The last corner tightens.",
+  "Amara found the same interference in Jo’s old race telemetry. A timed lap gives Rook a clean trace of the whole shoreline. Watch the apex lights. The last corner tightens.",
   "Two shop windows are reflecting a station that isn’t here. Amara thinks someone on the other side is trying to get our attention. Scan the displays before the lights change.",
   "Sol Nex has been keeping a crossing open for stranded commuters. Every train through it takes a block of power from Copper Row. One backup circuit. Which lights go back on first?",
   "The other shore looks like wet paint. I can see the tram driver sketching passengers on the backs of their tickets. He hands me a prism with our house number scratched into it.",
@@ -18,8 +18,8 @@ export const notes = [
 ];
 export function decision(choice: string) {
   return choice === "Transit"
-    ? "The night train brought the stranded families home. Copper Row ate by candlelight."
+    ? "Jo stepped off the tram into a whole street of candlelight."
     : choice === "Homes"
-      ? "The clinic stayed open. Jo and his drivers spent the night ferrying passengers home."
+      ? "The clinic stayed open. Jo spent his first night back driving passengers home."
       : "";
 }
